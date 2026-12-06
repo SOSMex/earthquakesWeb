@@ -46,8 +46,8 @@ export const content = `<h2>Estadísticas de uso del sitio web</h2>
     utiliza para las siguientes finalidades que no son necesarias para el servicio
     solicitado, pero permiten el mejoramiento del servicio:
 </p>
-<p>En las versiones de Android con esta función, Sismos MX usa PostHog para identificar en qué paso de la configuración inicial se detienen los usuarios. Registramos las pantallas visitadas, el perfil y la categoría de lugar elegidos, la respuesta a las solicitudes de permisos y las interacciones con la oferta Premium, incluida la respuesta a un intento de compra. Usamos identificadores de instalación y de recorrido para relacionar estos eventos.</p>
-<p>Invitamos al azar al 30 % de los recorridos a participar en una grabación opcional. Solo si eliges «Permitir grabación», enviamos a PostHog una reproducción de las pantallas y los toques durante ese recorrido, incluida la oferta Premium. Pueden verse las opciones elegidas. Ocultamos los campos de texto, como las búsquedas y los nombres personalizados de lugares. La grabación termina al salir de estas pantallas. Si eliges «Continuar sin grabar», puedes completar la configuración y recibir las mismas alertas. La medición de los pasos y las elecciones descrita arriba sigue activa.</p>
+<p>En las versiones de Android y de iPhone con esta función, Sismos MX usa PostHog para identificar en qué paso de la configuración inicial se detienen los usuarios. Registramos las pantallas visitadas, el perfil y la categoría de lugar elegidos, la respuesta a las solicitudes de permisos y las interacciones con la oferta Premium, incluida la respuesta a un intento de compra. Usamos identificadores de instalación y de recorrido para relacionar estos eventos.</p>
+<p>En Android y en iPhone, una muestra de los recorridos (alrededor del 30 %) puede grabarse de forma predeterminada. Enviamos a PostHog una reproducción de las pantallas y los toques de ese recorrido, incluida la oferta Premium. Pueden verse las opciones elegidas. El texto que escribes queda oculto, como las búsquedas y los nombres personalizados de lugares. La grabación termina al salir de estas pantallas. Si no quieres que grabemos el recorrido, desactiva «Compartir interacciones de la app» en Ajustes, dentro de Privacidad. Puedes completar la configuración y recibir las mismas alertas. La medición de los pasos y las elecciones descrita arriba sigue activa aunque la grabación esté apagada.</p>
 <p>&nbsp;</p>
 <p>&middot;&nbsp;Mejorar la calidad de los productos, servicios,
     operaci&oacute;n, actividades, e incluso respecto de la actualizaci&oacute;n de
@@ -370,4 +370,4 @@ export const content = `<h2>Estadísticas de uso del sitio web</h2>
     autoriza t&aacute;citamente a tal aplicaci&oacute;n respecto del tratamiento de datos
     personales de los Usuarios.
 </p>
-<p>&Uacute;ltima actualizaci&oacute;n: 05 de marzo de 2018</p>`;
+<p>&Uacute;ltima actualizaci&oacute;n: 6 de diciembre de 2026</p>`;
