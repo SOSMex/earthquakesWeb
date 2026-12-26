@@ -89,12 +89,17 @@ export type PromoChannelLabel = 'telegram' | 'alertsismicomx' | 'push' | 'direct
 export type PromoStoreLabel = 'android' | 'ios';
 export type PromoOutcome = 'assigned' | 'recovered' | 'exhausted' | 'ended' | 'paused' | 'not_started'
 | 'captcha_failed' | 'busy' | 'error';
-type PromoBase = { channel: PromoChannelLabel; store: PromoStoreLabel };
+type PromoBase = {
+  channel: PromoChannelLabel;
+  store: PromoStoreLabel;
+  entry_channel?: PromoChannelLabel;
+};
 type PromoEvents = {
+  promo_entry: { channel: PromoChannelLabel; link_kind: 'personal' | 'missing' | 'malformed' | 'public' };
   promo_request: PromoBase;
   promo_store_change: PromoBase;
   promo_skip: PromoBase;
-  promo_view: PromoBase & { state: 'offer' | 'coupon' | 'closed' };
+  promo_view: PromoBase & { state: 'offer' | 'coupon' | 'closed'; assignment_channel?: PromoChannelLabel };
   promo_claim: PromoBase & { outcome: PromoOutcome };
   promo_copy: PromoBase;
   promo_redeem_click: PromoBase;
@@ -103,6 +108,9 @@ type PromoEvents = {
 
 const PROMO_LABELS: Record<string, readonly (string | number)[]> = {
   channel: ['telegram', 'alertsismicomx', 'push', 'direct'],
+  entry_channel: ['telegram', 'alertsismicomx', 'push', 'direct'],
+  assignment_channel: ['telegram', 'alertsismicomx', 'push', 'direct'],
+  link_kind: ['personal', 'missing', 'malformed', 'public'],
   store: ['android', 'ios'],
   state: ['offer', 'coupon', 'closed'],
   outcome: ['assigned', 'recovered', 'exhausted', 'ended', 'paused', 'not_started', 'captcha_failed', 'busy', 'error'],

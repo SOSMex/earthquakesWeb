@@ -428,3 +428,23 @@ test('live push invitation stays out of analytics, CAPTCHA, URLs and replies', a
   assert.equal(conflict.headers.get('set-cookie'), null);
   assert.deepEqual(await conflict.json(), { error: 'invitation_unavailable' });
 });
+
+test('promo entry and coupon attribution use only closed channel and link labels', () => {
+  const events = [];
+  const send = (name, data) => events.push([name, data]);
+  const channel = 'push';
+  for (const kind of ['personal', 'missing', 'malformed', 'public']) {
+    trackPromoEvent('promo_entry', { channel, link_kind: kind }, send);
+  }
+  const coupon = { channel, assignment_channel: 'telegram', store: 'android', state: 'coupon' };
+  trackPromoEvent('promo_view', coupon, send);
+  const click = { channel: 'telegram', entry_channel: channel, store: 'android' };
+  trackPromoEvent('promo_redeem_click', click, send);
+  trackPromoEvent('promo_entry', { channel, link_kind: 'ab'.repeat(32) }, send);
+  trackPromoEvent('promo_entry', { channel, link_kind: 'personal', invitation: 'ab'.repeat(32) }, send);
+  trackPromoEvent('promo_view', { ...coupon, assignment_channel: 'bad' }, send);
+  trackPromoEvent('promo_redeem_click', { ...click, entry_channel: 'bad' }, send);
+  assert.equal(events.length, 6);
+  assert.deepEqual(events[4], ['promo_view', { campaign: 'navidad-2026', ...coupon }]);
+  assert.deepEqual(events[5], ['promo_redeem_click', { campaign: 'navidad-2026', ...click }]);
+});
