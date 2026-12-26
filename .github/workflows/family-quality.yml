@@ -16,7 +16,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   quality:
-    runs-on: [self-hosted, sosmex-linux]
+    # GitHub-hosted on purpose: this repository is public, and pull requests must not
+    # run on (or be able to reach) the organization's private self-hosted runners.
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: '1'
