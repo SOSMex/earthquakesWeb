@@ -16,7 +16,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   quality:
-    runs-on: [self-hosted, sosmex-linux]
+    # GitHub-hosted on purpose: this repository is public, and pull requests must not
+    # run on (or be able to reach) the organization's private self-hosted runners.
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: '1'
@@ -31,6 +33,7 @@ jobs:
       - run: npm run test:review
       - run: npm run test:analytics
       - run: npm run test:download
+      - run: npm run test:promo
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build

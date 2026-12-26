@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "ES2020", "module": "CommonJS", "moduleResolution": "node",
+    "lib": ["ES2022", "DOM"], "types": ["node"],
+    "strict": true, "skipLibCheck": true,
+    "outDir": "../../.tmp/promo", "rootDir": "../../src"
+  },
+  "include": [
+    "../../src/lib/promo/*.ts",
+    "../../src/config/stores.ts",
+    "../../src/lib/analytics.ts"
+  ]
+}

@@ -18,7 +18,9 @@
     "pretest:download": "tsc -p tests/download-links/tsconfig.json",
     "test:download": "node --test tests/download-links/contracts.test.cjs",
     "pretest:analytics": "tsc -p tests/analytics/tsconfig.json",
-    "test:analytics": "node --test tests/analytics/*.test.cjs"
+    "test:analytics": "node --test tests/analytics/*.test.cjs",
+    "pretest:promo": "tsc -p tests/promo/tsconfig.json",
+    "test:promo": "node --test tests/promo/contracts.test.cjs"
   },
   "dependencies": {
     "@google/markerclustererplus": "^5.1.3",
