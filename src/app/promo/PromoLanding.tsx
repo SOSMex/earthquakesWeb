@@ -418,7 +418,7 @@ export function PromoLanding({
       <div className={styles.shell}>
         {header}
         <section className={styles.pad}>
-          <h1 className={styles.serifTitle}>{CAMPAIGN_COPY.couponTitle}</h1>
+          <h1 className={styles.couponTitle}>{CAMPAIGN_COPY.couponTitle}</h1>
           <p className={styles.lead}>{`Guarda tu código de un solo uso antes de abrir ${name}.`}</p>
           <div className={styles.ticket}>
             <span className={styles.ticketLabel}>{`Sismos MX / Pro por ${assignment.trialLabel}`}</span>

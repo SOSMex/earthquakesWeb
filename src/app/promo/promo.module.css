@@ -132,6 +132,7 @@
 .signature { margin-top: 18px; font-size: 14px; font-weight: 600; color: var(--pine); }
 .farewell { font-family: var(--font-promo-serif), Georgia, serif; color: var(--ruby); font-size: 24px; line-height: 1.2; margin: 36px 0 0; }
 
+.couponTitle { font-family: inherit; font-size: 28px; font-weight: 700; line-height: 1.15; text-wrap: balance; margin: 32px 0 0; }
 .ticket {
   margin-top: 28px; background: var(--pine); color: #fff; border-radius: 22px; padding: 22px 16px 24px; position: relative;
 }
