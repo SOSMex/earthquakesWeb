@@ -33,7 +33,8 @@ function analyticsRoute(pathname: string): string {
 export function analyticsUrl(value: string): string {
   const url = new URL(value);
   const route = analyticsRoute(url.pathname);
-  const campaign = route === url.pathname ? analyticsUtm(url.search) : {};
+  const campaign = route === url.pathname && !/^\/promo(?:\/|$)/.test(route)
+    ? analyticsUtm(url.search) : {};
   url.pathname = route;
   url.search = new URLSearchParams(campaign).toString();
   url.hash = '';
@@ -80,4 +81,43 @@ export function redirectToStore(
 ): void {
   trackStoreEvent('store_redirect', { store }, context, send);
   replace(destination);
+}
+
+// RFC-050 promo. Closed lists only: the store code, the reference and the terms
+// never reach analytics, and no free text is accepted as a property.
+export type PromoChannelLabel = 'telegram' | 'alertsismicomx' | 'push';
+export type PromoStoreLabel = 'android' | 'ios';
+export type PromoOutcome = 'assigned' | 'recovered' | 'exhausted' | 'ended' | 'paused' | 'not_started'
+| 'captcha_failed' | 'busy' | 'error';
+type PromoBase = { channel: PromoChannelLabel; store: PromoStoreLabel };
+type PromoEvents = {
+  promo_request: PromoBase;
+  promo_store_change: PromoBase;
+  promo_skip: PromoBase;
+  promo_view: PromoBase & { state: 'offer' | 'coupon' | 'closed' };
+  promo_claim: PromoBase & { outcome: PromoOutcome };
+  promo_copy: PromoBase;
+  promo_redeem_click: PromoBase;
+  promo_guide: PromoBase & { step: 1 | 2 | 3 };
+};
+
+const PROMO_LABELS: Record<string, readonly (string | number)[]> = {
+  channel: ['telegram', 'alertsismicomx', 'push'],
+  store: ['android', 'ios'],
+  state: ['offer', 'coupon', 'closed'],
+  outcome: ['assigned', 'recovered', 'exhausted', 'ended', 'paused', 'not_started', 'captcha_failed', 'busy', 'error'],
+  step: [1, 2, 3],
+};
+
+export function trackPromoEvent<E extends keyof PromoEvents>(
+  name: E,
+  props: PromoEvents[E],
+  send: typeof track = track,
+) {
+  try {
+    const safe = Object.entries(props).filter(([key, value]) => PROMO_LABELS[key]?.includes(value));
+    if (safe.length === Object.keys(props).length) {
+      send(name, { campaign: 'navidad-2026', ...Object.fromEntries(safe) });
+    }
+  } catch { /* Measurement must not block the gift. */ }
 }

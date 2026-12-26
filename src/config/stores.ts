@@ -26,3 +26,13 @@ export function appStoreUrl(raw?: string | null): string {
   if (raw && raw.includes(APP_STORE_ID)) return raw;
   return DEFAULT_APP_STORE_URL;
 }
+
+// Promo code redemption (RFC-050, ADR-004). Fixed hosts and paths; the code is the only
+// variable part and is always encoded. Nothing else in the site may build these links.
+export function playRedeemUrl(code: string): string {
+  return `https://play.google.com/redeem?${new URLSearchParams({ code })}`;
+}
+
+export function appStoreRedeemUrl(code: string): string {
+  return `https://apps.apple.com/redeem?${new URLSearchParams({ ctx: 'offercodes', id: APP_STORE_ID, code })}`;
+}

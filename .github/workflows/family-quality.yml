@@ -31,6 +31,7 @@ jobs:
       - run: npm run test:review
       - run: npm run test:analytics
       - run: npm run test:download
+      - run: npm run test:promo
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
