@@ -15,7 +15,7 @@ import type {
   PromoAssignment, PromoChannel, PromoError, PromoOffer, PromoState, PromoStore,
 } from '@/lib/promo/contract';
 import { parseInvitationFragment } from '@/lib/promo/contract';
-import { redeemByText, renewalText, shortDeadline, STORE_NAMES } from '@/lib/promo/format';
+import { renewalText, shortDeadline, STORE_NAMES } from '@/lib/promo/format';
 import { TurnstileBox } from './TurnstileBox';
 import styles from './promo.module.css';
 
@@ -493,24 +493,19 @@ export function PromoLanding({
         {header}
         <section className={styles.pad}>
           <h1 className={styles.couponTitle}>{CAMPAIGN_COPY.couponTitle}</h1>
-          <p className={styles.lead}>{`Guarda tu código de un solo uso antes de abrir ${name}.`}</p>
           <div className={styles.ticket}>
-            <span className={styles.ticketLabel}>{`Sismos MX / Pro por ${assignment.trialLabel}`}</span>
+            <span className={styles.ticketLabel}>{`Pro gratis por ${assignment.trialLabel}`}</span>
             <strong className={styles.code}>{assignment.code}</strong>
             <button type="button" className={styles.copy} onClick={copyCode}>{copied ? '¡Copiado!' : 'Copiar código'}</button>
           </div>
           {otherStore && (
             <p className={styles.note}>{`Tu regalo ya quedó asignado para ${name}. Una vez asignado, no se puede cambiar de tienda.`}</p>
           )}
-          <p className={styles.note}>
-            {`La tienda puede pedirte un método de pago. Después de la prueba, se renueva por ${renewalText(assignment)}. Cancela en ${name} antes del cobro. `}
-            {`Canjéalo antes del ${redeemByText(assignment.redeemByUtc)}.`}
-          </p>
-          <p className={styles.fine}>
-            {assignment.store === 'android'
-              ? `Confirma solo si ves ${assignment.trialLabel} gratis y ningún cobro hoy.`
-              : 'La suscripción se activa al confirmar en la tienda.'}
-          </p>
+          <div className={styles.couponTerms}>
+            <p>{`Después, ${renewalText(assignment)}.`}</p>
+            <p>{`Canje hasta el ${shortDeadline(assignment.redeemByUtc)}`}</p>
+            {assignment.store === 'android' && <p>Si te cobran hoy, no confirmes.</p>}
+          </div>
           <div className={styles.alert} role="alert">{message}</div>
           {isDemo ? (
             <button type="button" className={styles.primary} onClick={() => setMessage('Demo: aquí se abriría la tienda. No se inicia ninguna suscripción.')}>
@@ -540,6 +535,12 @@ export function PromoLanding({
           >
             Cómo canjearlo
           </button>
+          <details className={styles.details}>
+            <summary>Condiciones del canje</summary>
+            <p className={styles.fine}>
+              {`Guarda tu código de un solo uso. ${name} puede pedirte un método de pago. Confirma solo si ves ${assignment.trialLabel} gratis. La suscripción se activa al confirmar y se renueva automáticamente. Cancela en ${name} antes del cobro.`}
+            </p>
+          </details>
         </section>
       </div>
     );
