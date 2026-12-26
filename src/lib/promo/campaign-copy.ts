@@ -4,7 +4,6 @@ import type { PromoChannel } from './contract';
 // after Christmas, change these lines and nothing else.
 export const CAMPAIGN_COPY = {
   headline: '¡Feliz Navidad!',
-  offerLead: 'Nuestro regalo para ti esta Navidad.',
   signature: 'Con cariño, el equipo de Sismos MX',
   openingTitle: 'Un regalo para ti',
   openingGreeting: 'Gracias por confiar en Sismos MX.',
@@ -13,14 +12,14 @@ export const CAMPAIGN_COPY = {
   farewellSignature: 'El equipo de Sismos MX',
 };
 
-// Eligibility wording approved for the pilot.
+// Keep store-specific eligibility visible before requesting a code.
 // Durations and prices are not written here: they come from the API offer.
 export const STORE_ELIGIBILITY = {
-  android: 'Si ya tienes Pro o una prueba activa, deja este regalo para alguien más.',
-  ios: 'Solo para quienes nunca han tenido una suscripción ni una prueba de Pro en la App Store.',
+  android: 'México · Sin Pro ni prueba activa.',
+  ios: 'México · Solo si nunca has tenido Pro ni una prueba en App Store.',
 } as const;
 
-export const COMMON_TERMS = 'Oferta para México. La tienda confirma si puedes canjearla y puede pedirte un método de pago. '
+export const COMMON_TERMS = 'La tienda confirma si puedes canjear el código. '
   + 'Revisa el precio y la fecha de cobro antes de aceptar. Tus avisos sísmicos siguen funcionando sin Pro.';
 
 const COMMUNITY = {

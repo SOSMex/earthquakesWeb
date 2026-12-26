@@ -14,7 +14,7 @@ import {
 import type {
   PromoAssignment, PromoChannel, PromoError, PromoOffer, PromoState, PromoStore,
 } from '@/lib/promo/contract';
-import { redeemByText, renewalText, STORE_NAMES } from '@/lib/promo/format';
+import { redeemByText, renewalText, shortDeadline, STORE_NAMES } from '@/lib/promo/format';
 import { TurnstileBox } from './TurnstileBox';
 import styles from './promo.module.css';
 
@@ -71,7 +71,7 @@ function newAttemptId(): string {
   });
 }
 
-function Scene() {
+function Scene({ available }: { available: boolean }) {
   return (
     <div className={styles.scene} aria-hidden="true">
       <img className={styles.backdrop} src={`${ASSET}/backdrop.svg`} alt="" />
@@ -84,9 +84,14 @@ function Scene() {
       <img className={styles.banks} src={`${ASSET}/snow-banks.svg`} alt="" />
       <img className={styles.parcelGold} src={`${ASSET}/gold-parcel.svg`} alt="" />
       <img className={styles.parcelViolet} src={`${ASSET}/violet-parcel.svg`} alt="" />
-      <img className={styles.present} src={`${ASSET}/main-present.svg`} alt="" />
-      <img className={styles.bow} src={`${ASSET}/ribbon-bow.svg`} alt="" />
-      <img className={styles.tag} src={`${ASSET}/gift-tag.svg`} alt="" />
+      <div className={styles.present} data-available={available}>
+        <img className={styles.box} src={`${ASSET}/main-present.svg`} alt="" />
+        <div className={styles.lid}>
+          <img className={styles.cap} src={`${ASSET}/main-present.svg`} alt="" />
+          <img className={styles.bow} src={`${ASSET}/ribbon-bow.svg`} alt="" />
+          <img className={styles.tag} src={`${ASSET}/gift-tag.svg`} alt="" />
+        </div>
+      </div>
       <img className={styles.foreSnow} src={`${ASSET}/foreground-snow.svg`} alt="" />
     </div>
   );
@@ -445,7 +450,7 @@ export function PromoLanding({
             <br />
             {copy.greeting[1]}
           </p>
-          <Scene />
+          <Scene available={Boolean(offer && !closedCopy)} />
         </section>
         {closedCopy ? (
           <section className={styles.pad}>
@@ -463,21 +468,27 @@ export function PromoLanding({
             {offer ? (
               <>
                 <h2 className={styles.title}>{`${offer.trialLabel} de Pro gratis`}</h2>
-                <p className={styles.lead}>{`${CAMPAIGN_COPY.offerLead} Disfruta la app sin anuncios y guarda tus lugares favoritos.`}</p>
+                <p className={styles.lead}>Sin anuncios y con lugares favoritos.</p>
                 <div className={styles.terms}>
                   <b>{`Después, ${renewalText(offer)}`}</b>
-                  {`Renovación automática, salvo que canceles en ${storeName} antes del primer cobro. `}
-                  {`Canje hasta el ${redeemByText(offer.redeemByUtc)}.`}
+                  {`Renovación automática. Cancela en ${storeName} antes del primer cobro.`}
+                  <p className={styles.deadline}>{`Canje hasta el ${shortDeadline(offer.redeemByUtc)}`}</p>
                 </div>
-                <p className={styles.fine}>{STORE_ELIGIBILITY[store]}</p>
-                <p className={styles.fine}>{COMMON_TERMS}</p>
-                <p className={styles.fine}>
-                  Al abrir tu regalo guardamos una cookie funcional para mostrarte el
-                  {' '}
-                  mismo código y usamos Cloudflare Turnstile para verificar la solicitud.
-                  {' '}
-                  <a href="/legal#promo" target="_blank" rel="noopener">Condiciones y privacidad</a>
+                <p className={styles.eligibility}>
+                  {STORE_ELIGIBILITY[store]}
+                  <br />
+                  La tienda puede pedir un método de pago.
                 </p>
+                <details className={styles.details}>
+                  <summary>Condiciones y privacidad</summary>
+                  <p className={styles.fine}>{COMMON_TERMS}</p>
+                  <p className={styles.fine}>
+                    Usamos Cloudflare Turnstile para verificar tu solicitud y una cookie
+                    funcional para mostrarte el mismo código al volver.
+                    {' '}
+                    <a href="/legal#promo" target="_blank" rel="noopener">Ver aviso completo</a>
+                  </p>
+                </details>
                 <div className={styles.captcha}>
                   {isDemo ? (
                     <label htmlFor="demo-human" className={styles.demoCheck}>
@@ -491,7 +502,7 @@ export function PromoLanding({
                 <button type="button" className={styles.primary} disabled={busy} onClick={openGift}>
                   {busy ? 'Abriendo tu regalo…' : 'Abrir mi regalo'}
                 </button>
-                <p className={styles.note}>Ver tu código no activa la suscripción.</p>
+                <p className={styles.note}>Ver el código no te suscribe.</p>
                 <button
                   type="button"
                   className={styles.link}
