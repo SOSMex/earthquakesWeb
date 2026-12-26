@@ -137,6 +137,29 @@ function PlayGuide({ step, trial }: { step: number; trial: string }) {
         <div>{slide.image}</div>
         <figcaption className={styles.caption}>Captura de Google Play · Android</figcaption>
       </figure>
+      {step === 0 && (
+        <details className={styles.details}>
+          <summary>¿Se abrió la página de juegos?</summary>
+          <p>
+            Copia el código de tu regalo. En la app Google Play, toca tu perfil,
+            “Pagos y suscripciones” y “Canjear código”.
+          </p>
+        </details>
+      )}
+      {step === 1 && (
+        <details className={styles.details}>
+          <summary>¿Te pide una forma de pago?</summary>
+          <p>
+            Google Play puede pedirla incluso para una prueba gratis. Si decides continuar,
+            agrega tus datos solo en Google Play.
+          </p>
+          <figure className={styles.playGuide}>
+            <div>
+              <img src={`${ASSET}/guide/play-payment-title.png`} width="672" height="110" alt="Google Play indica que debes agregar una forma de pago" />
+            </div>
+          </figure>
+        </details>
+      )}
     </>
   );
 }
