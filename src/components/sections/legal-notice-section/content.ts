@@ -16,6 +16,11 @@ export const content = `<h2>Estadísticas de uso del sitio web</h2>
     No la usamos para publicidad ni para medir visitas, y no se crea por solo ver la página. Si la
     borras o cambias de navegador, la página ya no podrá mostrarte el código.
 </p>
+<p>Si recibes una invitación personal por notificación, el enlace incluye una clave aleatoria.
+    Al pedir tu regalo registramos con una huella de esa clave si se asignó un código.
+    Usamos ese dato y el estado de tu suscripción para evitar recordatorios innecesarios.
+    Guarda el enlace para ti. Quien lo reciba podría usar tu invitación.
+</p>
 <p>Antes de entregar un código usamos Cloudflare Turnstile para comprobar que la solicitud viene
     de una persona. Cloudflare recibe datos técnicos de tu navegador y tu dirección IP para esa
     verificación, conforme a su

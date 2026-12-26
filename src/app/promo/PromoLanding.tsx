@@ -14,7 +14,8 @@ import {
 import type {
   PromoAssignment, PromoChannel, PromoError, PromoOffer, PromoState, PromoStore,
 } from '@/lib/promo/contract';
-import { redeemByText, renewalText, STORE_NAMES } from '@/lib/promo/format';
+import { parseInvitationFragment } from '@/lib/promo/contract';
+import { redeemByText, renewalText, shortDeadline, STORE_NAMES } from '@/lib/promo/format';
 import { TurnstileBox } from './TurnstileBox';
 import styles from './promo.module.css';
 
@@ -41,6 +42,11 @@ const MESSAGES: Partial<Record<PromoError, string>> = {
 };
 
 const CLOSED: Record<string, { seal: string; title: string; text: string }> = {
+  invitation_unavailable: {
+    seal: 'Invitación personal',
+    title: 'Vuelve a abrir tu invitación',
+    text: 'Usa el enlace original de la notificación. Si ya abriste el regalo, vuelve al navegador donde recibiste tu código.',
+  },
   exhausted: { seal: 'Promoción finalizada', title: 'Se agotaron los códigos', text: 'Nos alegra que seas parte de esta comunidad. Gracias por acompañarnos.' },
   ended: { seal: 'Promoción finalizada', title: 'Este regalo ya terminó', text: 'Gracias por acompañarnos. Tus avisos sísmicos siguen funcionando igual.' },
   paused: { seal: 'En pausa', title: 'Volvemos en un momento', text: 'Pausamos la entrega de regalos. Si ya tienes un código, sigue siendo tuyo.' },
@@ -71,7 +77,7 @@ function newAttemptId(): string {
   });
 }
 
-function Scene() {
+function Scene({ available }: { available: boolean }) {
   return (
     <div className={styles.scene} aria-hidden="true">
       <img className={styles.backdrop} src={`${ASSET}/backdrop.svg`} alt="" />
@@ -84,9 +90,14 @@ function Scene() {
       <img className={styles.banks} src={`${ASSET}/snow-banks.svg`} alt="" />
       <img className={styles.parcelGold} src={`${ASSET}/gold-parcel.svg`} alt="" />
       <img className={styles.parcelViolet} src={`${ASSET}/violet-parcel.svg`} alt="" />
-      <img className={styles.present} src={`${ASSET}/main-present.svg`} alt="" />
-      <img className={styles.bow} src={`${ASSET}/ribbon-bow.svg`} alt="" />
-      <img className={styles.tag} src={`${ASSET}/gift-tag.svg`} alt="" />
+      <div className={styles.present} data-available={available}>
+        <img className={styles.box} src={`${ASSET}/main-present.svg`} alt="" />
+        <div className={styles.lid}>
+          <img className={styles.cap} src={`${ASSET}/main-present.svg`} alt="" />
+          <img className={styles.bow} src={`${ASSET}/ribbon-bow.svg`} alt="" />
+          <img className={styles.tag} src={`${ASSET}/gift-tag.svg`} alt="" />
+        </div>
+      </div>
       <img className={styles.foreSnow} src={`${ASSET}/foreground-snow.svg`} alt="" />
     </div>
   );
@@ -109,6 +120,7 @@ export function PromoLanding({
   const [copied, setCopied] = useState(false);
   const [otherStore, setOtherStore] = useState(false);
   const attemptId = useRef('');
+  const invitation = useRef<string>();
   const query = useMemo(() => {
     const params = new URLSearchParams({ source: channel });
     if (demo) params.set('demo', demo);
@@ -121,6 +133,9 @@ export function PromoLanding({
       const response = await fetch(`/api/promo?${query}`, { cache: 'no-store', credentials: 'same-origin' });
       if (!response.ok) throw new Error('state');
       const next = await response.json() as PromoState;
+      if (next.mode === 'live' && channel === 'push') {
+        next.offers = next.offers.filter((item) => item.store === 'android');
+      }
       setState(next);
       if (next.assignment) {
         // Returning visitor: straight to the coupon, no animation, no wait.
@@ -134,7 +149,8 @@ export function PromoLanding({
         }
         return;
       }
-      const reason = closedReason(next, next.offers);
+      const reason = closedReason(next, next.offers)
+        ?? (next.mode === 'live' && channel === 'push' && !invitation.current ? 'invitation_unavailable' : null);
       setClosed(reason);
       const open = next.offers.filter((offer) => offer.state === 'available').map((offer) => offer.store);
       const chosen = suggestedStore && open.includes(suggestedStore) ? suggestedStore : open[0] ?? suggestedStore ?? 'android';
@@ -149,7 +165,20 @@ export function PromoLanding({
     }
   }, [channel, query, suggestedStore]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    function capture() {
+      const { hash, pathname, search } = window.location;
+      if (channel !== 'push') invitation.current = undefined;
+      if (hash.startsWith('#invite=')) {
+        if (channel === 'push') invitation.current = parseInvitationFragment(hash);
+        window.history.replaceState(window.history.state, '', pathname + search);
+      }
+      load();
+    }
+    capture();
+    window.addEventListener('hashchange', capture);
+    return () => window.removeEventListener('hashchange', capture);
+  }, [channel, load]);
 
   const offer = state?.offers.find((item) => item.store === store && item.state === 'available') ?? null;
   const isDemo = state?.mode === 'demo';
@@ -187,6 +216,7 @@ export function PromoLanding({
           termsVersion: state.campaign.termsVersion,
           attemptId: attemptId.current,
           captchaToken: token,
+          ...(!isDemo && channel === 'push' && { invitation: invitation.current }),
         }),
       });
       captchaUnavailable = response.headers.get('X-Promo-Fault') === 'captcha';
@@ -216,6 +246,11 @@ export function PromoLanding({
     if (!isDemo && (captchaUnavailable || error === 'captcha_failed')) reportPromoFault('captcha');
     else if (!isDemo && error === 'unavailable') reportPromoFault('landing');
     if (!isDemo) trackPromoEvent('promo_claim', { channel, store, outcome: OUTCOMES[error] ?? 'error' });
+    if (error === 'invitation_unavailable') {
+      invitation.current = undefined;
+      await load();
+      return;
+    }
     if (error === 'exhausted' || error === 'ended' || error === 'paused' || error === 'not_started' || error === 'not_found') {
       // Never celebrate: the gift was not assigned. Re-read the state to show what is still open.
       await load();
@@ -383,7 +418,7 @@ export function PromoLanding({
       <div className={styles.shell}>
         {header}
         <section className={styles.pad}>
-          <h1 className={styles.serifTitle}>{CAMPAIGN_COPY.couponTitle}</h1>
+          <h1 className={styles.couponTitle}>{CAMPAIGN_COPY.couponTitle}</h1>
           <p className={styles.lead}>{`Guarda tu código de un solo uso antes de abrir ${name}.`}</p>
           <div className={styles.ticket}>
             <span className={styles.ticketLabel}>{`Sismos MX / Pro por ${assignment.trialLabel}`}</span>
@@ -445,7 +480,7 @@ export function PromoLanding({
             <br />
             {copy.greeting[1]}
           </p>
-          <Scene />
+          <Scene available={Boolean(offer && !closedCopy)} />
         </section>
         {closedCopy ? (
           <section className={styles.pad}>
@@ -463,21 +498,27 @@ export function PromoLanding({
             {offer ? (
               <>
                 <h2 className={styles.title}>{`${offer.trialLabel} de Pro gratis`}</h2>
-                <p className={styles.lead}>{`${CAMPAIGN_COPY.offerLead} Disfruta la app sin anuncios y guarda tus lugares favoritos.`}</p>
+                <p className={styles.lead}>Sin anuncios y con lugares favoritos.</p>
                 <div className={styles.terms}>
                   <b>{`Después, ${renewalText(offer)}`}</b>
-                  {`Renovación automática, salvo que canceles en ${storeName} antes del primer cobro. `}
-                  {`Canje hasta el ${redeemByText(offer.redeemByUtc)}.`}
+                  {`Renovación automática. Cancela en ${storeName} antes del primer cobro.`}
+                  <p className={styles.deadline}>{`Canje hasta el ${shortDeadline(offer.redeemByUtc)}`}</p>
                 </div>
-                <p className={styles.fine}>{STORE_ELIGIBILITY[store]}</p>
-                <p className={styles.fine}>{COMMON_TERMS}</p>
-                <p className={styles.fine}>
-                  Al abrir tu regalo guardamos una cookie funcional para mostrarte el
-                  {' '}
-                  mismo código y usamos Cloudflare Turnstile para verificar la solicitud.
-                  {' '}
-                  <a href="/legal#promo" target="_blank" rel="noopener">Condiciones y privacidad</a>
+                <p className={styles.eligibility}>
+                  {STORE_ELIGIBILITY[store]}
+                  <br />
+                  La tienda puede pedir un método de pago.
                 </p>
+                <details className={styles.details}>
+                  <summary>Condiciones y privacidad</summary>
+                  <p className={styles.fine}>{COMMON_TERMS}</p>
+                  <p className={styles.fine}>
+                    Usamos Cloudflare Turnstile para verificar tu solicitud y una cookie
+                    funcional para mostrarte el mismo código al volver.
+                    {' '}
+                    <a href="/legal#promo" target="_blank" rel="noopener">Ver aviso completo</a>
+                  </p>
+                </details>
                 <div className={styles.captcha}>
                   {isDemo ? (
                     <label htmlFor="demo-human" className={styles.demoCheck}>
@@ -491,7 +532,7 @@ export function PromoLanding({
                 <button type="button" className={styles.primary} disabled={busy} onClick={openGift}>
                   {busy ? 'Abriendo tu regalo…' : 'Abrir mi regalo'}
                 </button>
-                <p className={styles.note}>Ver tu código no activa la suscripción.</p>
+                <p className={styles.note}>Ver el código no te suscribe.</p>
                 <button
                   type="button"
                   className={styles.link}

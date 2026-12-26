@@ -34,3 +34,13 @@ DNS, AASA, `assetlinks.json`, `/invite`, `/join`, `src/middleware.ts`, the Next.
 A missing, repeated or unknown source is direct. Direct visitors can still choose from the public offers. The assignment retains its acquisition source on reload. Store links, the no-referrer policy and the analytics URL scrubber stay unchanged.
 
 The same-origin redeem-click POST carries only the existing cookie. The server resolves attribution from it. Fault reports accept only the landing and captcha categories, without a visitor cookie, query parameters or raw error messages. The web limits repeated fault calls per instance. The backend handles cross-instance deduplication. These optional signals must never delay store navigation. An offline browser or a complete outage can prevent reporting. A click does not establish redemption.
+
+### RFC-050 amendment · Android push invitations
+Only a live Android push claim requires a personal fragment. Read it into memory,
+remove it from history and pass it through the existing CAPTCHA-protected claim.
+Keep the visitor reference independent. Reloading before assignment requires
+reopening the original notification. After assignment the original browser recovers
+through its cookie, even without a fragment. Sharing the link can transfer its
+one use, never access to the original coupon. Do not record fragments in telemetry.
+Deploy the invitations API first with the push pool paused. Demo and public channels
+do not accept invitation fields. Reminder selection is a separate operator step.

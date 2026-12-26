@@ -42,7 +42,7 @@ export type PromoAssignment = PromoTerms & {
 };
 
 export const PROMO_ERRORS = [
-  'invalid_request', 'bad_origin', 'captcha_failed', 'not_found', 'terms_changed', 'exhausted',
+  'invalid_request', 'bad_origin', 'captcha_failed', 'not_found', 'invitation_unavailable', 'terms_changed', 'exhausted',
   'ended', 'busy', 'network_limit', 'not_started', 'paused', 'unavailable',
 ] as const;
 export type PromoError = (typeof PROMO_ERRORS)[number];
@@ -62,6 +62,7 @@ export type PromoClaimBody = {
   termsVersion: string;
   attemptId: string;
   captchaToken: string;
+  invitation?: string;
 };
 
 export const CAMPAIGN_PATTERN = /^[a-z0-9-]{3,40}$/;
@@ -144,13 +145,26 @@ export function parseAssignment(value: unknown): PromoAssignment | null {
   };
 }
 
+const INVITATION = /^[a-f0-9]{64}$/;
+
+export function parseInvitationFragment(hash: string): string | undefined {
+  const prefix = '#invite=';
+  const token = hash.slice(prefix.length);
+  return hash.startsWith(prefix) && INVITATION.test(token) ? token : undefined;
+}
+
 export function parseClaimBody(value: unknown, needsCaptcha: boolean): PromoClaimBody | null {
   if (!isObject(value) || !isPromoChannel(value.source) || !isPromoStore(value.store)) return null;
   if (typeof value.termsVersion !== 'string' || !TERMS_VERSION_PATTERN.test(value.termsVersion)) return null;
   if (typeof value.attemptId !== 'string' || !UUID_PATTERN.test(value.attemptId)) return null;
   const captchaToken = typeof value.captchaToken === 'string' ? value.captchaToken : '';
   if (captchaToken.length > 2048 || (needsCaptcha && !captchaToken)) return null;
+  const { invitation } = value;
+  if (needsCaptcha && value.source === 'push') {
+    if (value.store !== 'android' || typeof invitation !== 'string' || !INVITATION.test(invitation)) return null;
+  } else if (invitation !== undefined) return null;
   return {
+    ...(typeof invitation === 'string' && { invitation }),
     source: value.source,
     store: value.store,
     termsVersion: value.termsVersion,

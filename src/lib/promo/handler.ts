@@ -180,6 +180,7 @@ export async function promoPost(request: Request, deps: PromoDeps): Promise<Resp
     reference,
     termsVersion: body.termsVersion,
     idempotencyKey: body.attemptId,
+    ...(body.invitation && { invitation: body.invitation }),
   });
   // The browser keeps the reference whenever a code was, or may have been, assigned to it,
   // so a retry after a lost answer recovers the same code instead of taking another.

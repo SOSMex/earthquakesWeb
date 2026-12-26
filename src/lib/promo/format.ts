@@ -17,3 +17,18 @@ export function redeemByText(redeemByUtc: string): string {
   }).format(new Date(redeemByUtc));
   return `${text} h, hora de Ciudad de México`;
 }
+
+export function shortDeadline(redeemByUtc: string): string {
+  const parts = new Intl.DateTimeFormat('es-MX', {
+    timeZone: 'America/Mexico_City',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(redeemByUtc));
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  const { day, month, year, hour, minute } = values;
+  return `${day} ${month} ${year} · ${hour}:${minute} CDMX`;
+}
