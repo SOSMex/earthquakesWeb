@@ -398,3 +398,33 @@ test('compact offer dates keep the exact Mexico City cutoff for each store', () 
   assert.equal(shortDeadline('2027-01-01T08:00:00Z'), '1 ene 2027 · 02:00 CDMX');
   assert.equal(shortDeadline('2027-01-01T05:59:00Z'), '31 dic 2026 · 23:59 CDMX');
 });
+
+test('live push invitation stays out of analytics, CAPTCHA, URLs and replies', async () => {
+  const { parseInvitationFragment } = require('../../.tmp/promo/lib/promo/contract');
+  const invitation = 'ab'.repeat(32);
+  const fragment = '#invite=' + invitation;
+  assert.equal(parseInvitationFragment(fragment), invitation);
+  assert.equal(analyticsUrl(ORIGIN + '/promo?source=push' + fragment), ORIGIN + '/promo');
+  for (const bad of [fragment.toUpperCase(), fragment + '&x', fragment.slice(1), fragment.slice(0, -1)]) {
+    assert.equal(parseInvitationFragment(bad), undefined);
+  }
+  const body = { ...BODY, source: 'push', invitation };
+  const net = upstream({ claim: () => json(200, { ...ASSIGNMENT, channel: 'push' }) });
+  const deps = { config: live, fetchImpl: net.fetchImpl, production: true };
+  for (const invalid of [
+    { ...body, invitation: undefined }, { ...body, invitation: invitation.toUpperCase() },
+    { ...body, store: 'ios' }, { ...body, source: 'telegram' }, { ...body, source: 'direct' },
+  ]) assert.equal((await promoPost(post(invalid), deps)).status, 400);
+  assert.equal(net.calls.length, 0);
+  const response = await promoPost(post(body), deps);
+  assert.equal(response.status, 200);
+  assert.equal(JSON.parse(net.api()[0].init.body).invitation, invitation);
+  assert.equal(net.calls.some(call => call.url.includes(invitation)), false);
+  assert.equal(String(net.calls[0].init.body).includes(invitation), false);
+  assert.equal((await response.text()).includes(invitation), false);
+  const used = upstream({ claim: () => json(409, { error: 'invitation_unavailable', invitation }) });
+  const conflict = await promoPost(post(body), { ...deps, fetchImpl: used.fetchImpl });
+  assert.equal(conflict.status, 409);
+  assert.equal(conflict.headers.get('set-cookie'), null);
+  assert.deepEqual(await conflict.json(), { error: 'invitation_unavailable' });
+});

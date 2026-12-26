@@ -16,6 +16,7 @@ export type ClaimRequest = {
   reference: string;
   termsVersion: string;
   idempotencyKey: string;
+  invitation?: string;
 };
 
 const STATUS: Record<PromoError, number> = {
@@ -24,6 +25,7 @@ const STATUS: Record<PromoError, number> = {
   captcha_failed: 403,
   not_found: 404,
   terms_changed: 409,
+  invitation_unavailable: 409,
   exhausted: 410,
   ended: 410,
   busy: 429,
@@ -42,7 +44,7 @@ export function failure(error: PromoError, extra: Partial<ApiFailure> = {}): Api
 const KNOWN: Record<number, PromoError[]> = {
   400: ['invalid_request'],
   404: ['not_found'],
-  409: ['terms_changed'],
+  409: ['terms_changed', 'invitation_unavailable'],
   410: ['exhausted', 'ended'],
   429: ['busy', 'network_limit'],
   503: ['not_started', 'paused', 'unavailable'],

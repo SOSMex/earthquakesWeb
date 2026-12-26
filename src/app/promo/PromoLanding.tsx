@@ -14,6 +14,7 @@ import {
 import type {
   PromoAssignment, PromoChannel, PromoError, PromoOffer, PromoState, PromoStore,
 } from '@/lib/promo/contract';
+import { parseInvitationFragment } from '@/lib/promo/contract';
 import { redeemByText, renewalText, shortDeadline, STORE_NAMES } from '@/lib/promo/format';
 import { TurnstileBox } from './TurnstileBox';
 import styles from './promo.module.css';
@@ -41,6 +42,11 @@ const MESSAGES: Partial<Record<PromoError, string>> = {
 };
 
 const CLOSED: Record<string, { seal: string; title: string; text: string }> = {
+  invitation_unavailable: {
+    seal: 'Invitación personal',
+    title: 'Vuelve a abrir tu invitación',
+    text: 'Usa el enlace original de la notificación. Si ya abriste el regalo, vuelve al navegador donde recibiste tu código.',
+  },
   exhausted: { seal: 'Promoción finalizada', title: 'Se agotaron los códigos', text: 'Nos alegra que seas parte de esta comunidad. Gracias por acompañarnos.' },
   ended: { seal: 'Promoción finalizada', title: 'Este regalo ya terminó', text: 'Gracias por acompañarnos. Tus avisos sísmicos siguen funcionando igual.' },
   paused: { seal: 'En pausa', title: 'Volvemos en un momento', text: 'Pausamos la entrega de regalos. Si ya tienes un código, sigue siendo tuyo.' },
@@ -114,6 +120,7 @@ export function PromoLanding({
   const [copied, setCopied] = useState(false);
   const [otherStore, setOtherStore] = useState(false);
   const attemptId = useRef('');
+  const invitation = useRef<string>();
   const query = useMemo(() => {
     const params = new URLSearchParams({ source: channel });
     if (demo) params.set('demo', demo);
@@ -126,6 +133,9 @@ export function PromoLanding({
       const response = await fetch(`/api/promo?${query}`, { cache: 'no-store', credentials: 'same-origin' });
       if (!response.ok) throw new Error('state');
       const next = await response.json() as PromoState;
+      if (next.mode === 'live' && channel === 'push') {
+        next.offers = next.offers.filter((item) => item.store === 'android');
+      }
       setState(next);
       if (next.assignment) {
         // Returning visitor: straight to the coupon, no animation, no wait.
@@ -139,7 +149,8 @@ export function PromoLanding({
         }
         return;
       }
-      const reason = closedReason(next, next.offers);
+      const reason = closedReason(next, next.offers)
+        ?? (next.mode === 'live' && channel === 'push' && !invitation.current ? 'invitation_unavailable' : null);
       setClosed(reason);
       const open = next.offers.filter((offer) => offer.state === 'available').map((offer) => offer.store);
       const chosen = suggestedStore && open.includes(suggestedStore) ? suggestedStore : open[0] ?? suggestedStore ?? 'android';
@@ -154,7 +165,20 @@ export function PromoLanding({
     }
   }, [channel, query, suggestedStore]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    function capture() {
+      const { hash, pathname, search } = window.location;
+      if (channel !== 'push') invitation.current = undefined;
+      if (hash.startsWith('#invite=')) {
+        if (channel === 'push') invitation.current = parseInvitationFragment(hash);
+        window.history.replaceState(window.history.state, '', pathname + search);
+      }
+      load();
+    }
+    capture();
+    window.addEventListener('hashchange', capture);
+    return () => window.removeEventListener('hashchange', capture);
+  }, [channel, load]);
 
   const offer = state?.offers.find((item) => item.store === store && item.state === 'available') ?? null;
   const isDemo = state?.mode === 'demo';
@@ -192,6 +216,7 @@ export function PromoLanding({
           termsVersion: state.campaign.termsVersion,
           attemptId: attemptId.current,
           captchaToken: token,
+          ...(!isDemo && channel === 'push' && { invitation: invitation.current }),
         }),
       });
       captchaUnavailable = response.headers.get('X-Promo-Fault') === 'captcha';
@@ -221,6 +246,11 @@ export function PromoLanding({
     if (!isDemo && (captchaUnavailable || error === 'captcha_failed')) reportPromoFault('captcha');
     else if (!isDemo && error === 'unavailable') reportPromoFault('landing');
     if (!isDemo) trackPromoEvent('promo_claim', { channel, store, outcome: OUTCOMES[error] ?? 'error' });
+    if (error === 'invitation_unavailable') {
+      invitation.current = undefined;
+      await load();
+      return;
+    }
     if (error === 'exhausted' || error === 'ended' || error === 'paused' || error === 'not_started' || error === 'not_found') {
       // Never celebrate: the gift was not assigned. Re-read the state to show what is still open.
       await load();
