@@ -102,7 +102,25 @@ export function promoApi(config: PromoConfig, fetchImpl: FetchLike = fetch) {
     return value ? { ok: true, value } : failure('unavailable', { retryAfter: 5, definite: false });
   }
 
+  async function signal(path: string, fields: Record<string, string>): Promise<boolean> {
+    try {
+      const response = await fetchImpl(`${config.apiUrl}${path}`, {
+        method: 'POST',
+        headers: { 'X-Promo-Service-Key': config.serviceKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ campaign: config.campaign, ...fields }),
+        cache: 'no-store',
+        redirect: 'error',
+        signal: AbortSignal.timeout(2500),
+      });
+      return response.status === 204;
+    } catch {
+      return false;
+    }
+  }
+
   return {
+    redeemClick: (reference: string) => signal('/claims/redeem-click', { reference }),
+    fault: (kind: 'captcha' | 'landing') => signal('/faults', { kind }),
     campaign: (): Promise<ApiResult<PromoCampaign>> => call(`/campaigns/${config.campaign}`, undefined, 4000, parseCampaign),
     claim: (request: ClaimRequest): Promise<ApiResult<PromoAssignment>> => call(
       '/claims',

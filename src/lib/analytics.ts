@@ -85,7 +85,7 @@ export function redirectToStore(
 
 // RFC-050 promo. Closed lists only: the store code, the reference and the terms
 // never reach analytics, and no free text is accepted as a property.
-export type PromoChannelLabel = 'telegram' | 'alertsismicomx' | 'push';
+export type PromoChannelLabel = 'telegram' | 'alertsismicomx' | 'push' | 'direct';
 export type PromoStoreLabel = 'android' | 'ios';
 export type PromoOutcome = 'assigned' | 'recovered' | 'exhausted' | 'ended' | 'paused' | 'not_started'
 | 'captcha_failed' | 'busy' | 'error';
@@ -102,7 +102,7 @@ type PromoEvents = {
 };
 
 const PROMO_LABELS: Record<string, readonly (string | number)[]> = {
-  channel: ['telegram', 'alertsismicomx', 'push'],
+  channel: ['telegram', 'alertsismicomx', 'push', 'direct'],
   store: ['android', 'ios'],
   state: ['offer', 'coupon', 'closed'],
   outcome: ['assigned', 'recovered', 'exhausted', 'ended', 'paused', 'not_started', 'captcha_failed', 'busy', 'error'],

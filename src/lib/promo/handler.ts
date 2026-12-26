@@ -101,7 +101,7 @@ export async function promoState(
         startsAtUtc: campaign.value.startsAtUtc,
         endsAtUtc: campaign.value.endsAtUtc,
       },
-      offers: campaign.value.offers.filter((offer) => offer.channel === channel),
+      offers: campaign.value.offers.filter((offer) => offer.channel === (channel === 'direct' ? 'telegram' : channel)),
       assignment: found?.ok ? found.value : null,
     },
   };
@@ -112,7 +112,8 @@ export async function promoGet(request: Request, deps: PromoDeps): Promise<Respo
   const url = new URL(request.url);
   const site = requestSite(request, deps);
   const reference = readReference(request.headers.get('cookie'), promoCookieName(site.secure));
-  const state = await promoState(deps, promoChannel(url.searchParams.get('source')), reference, url.searchParams.get('demo'));
+  const sources = url.searchParams.getAll('source');
+  const state = await promoState(deps, promoChannel(sources.length === 1 ? sources[0] : null), reference, url.searchParams.get('demo'));
   return state.ok ? reply(200, state.value) : failed(state);
 }
 
@@ -166,7 +167,9 @@ export async function promoPost(request: Request, deps: PromoDeps): Promise<Resp
     deps.fetchImpl,
   );
   if (verdict === 'failed') return failed(failure('captcha_failed'));
-  if (verdict === 'unreachable') return failed(failure('unavailable', { retryAfter: 5 }));
+  if (verdict === 'unreachable') {
+    return reply(503, { error: 'unavailable' }, { 'Retry-After': '5', 'X-Promo-Fault': 'captcha' });
+  }
 
   const cookieName = promoCookieName(site.secure);
   const existing = readReference(request.headers.get('cookie'), cookieName);
@@ -183,4 +186,42 @@ export async function promoPost(request: Request, deps: PromoDeps): Promise<Resp
   const keep = !existing && (claim.ok || !claim.definite);
   const cookie: Record<string, string> = keep ? { 'Set-Cookie': referenceCookie(cookieName, reference, site.secure) } : {};
   return claim.ok ? reply(200, claim.value, cookie) : failed(claim, cookie);
+}
+
+// A click can only refer to an existing HttpOnly claim cookie. Neither the
+// coupon nor the destination URL is ever submitted to this endpoint.
+export async function promoRedeemClick(request: Request, deps: PromoDeps): Promise<Response> {
+  if (deps.config.mode !== 'live') return reply(404, null);
+  const site = requestSite(request, deps);
+  const fetchSite = request.headers.get('sec-fetch-site');
+  if (request.headers.get('origin') !== site.origin || (fetchSite !== null && fetchSite !== 'same-origin')) {
+    return failed(failure('bad_origin'));
+  }
+  const reference = readReference(request.headers.get('cookie'), promoCookieName(site.secure));
+  // Next.js can wrap an empty POST in a non-null stream.
+  if (!reference || Number(request.headers.get('content-length') ?? '0') !== 0) {
+    return failed(failure('invalid_request'));
+  }
+  if (request.body && !(await request.body.getReader().read()).done) {
+    return failed(failure('invalid_request'));
+  }
+  const sent = await promoApi(deps.config, deps.fetchImpl).redeemClick(reference);
+  return reply(sent ? 204 : 503, null);
+}
+
+// Limit retries per warm instance. SQL enforces the shared ten-minute window.
+const faultAfter = { landing: 0, captcha: 0 };
+export async function promoFault(request: Request, deps: PromoDeps): Promise<Response> {
+  if (deps.config.mode !== 'live') return reply(404, null);
+  const site = requestSite(request, deps);
+  const fetchSite = request.headers.get('sec-fetch-site');
+  if (request.headers.get('origin') !== site.origin || (fetchSite !== null && fetchSite !== 'same-origin')) {
+    return failed(failure('bad_origin'));
+  }
+  const kind = request.headers.get('X-Promo-Fault');
+  if (kind !== 'captcha' && kind !== 'landing') return failed(failure('invalid_request'));
+  if (Date.now() < faultAfter[kind]) return reply(204, null);
+  faultAfter[kind] = Date.now() + 30000;
+  const sent = await promoApi(deps.config, deps.fetchImpl).fault(kind);
+  return reply(sent ? 204 : 503, null);
 }

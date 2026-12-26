@@ -1,5 +1,6 @@
 'use client';
 
+import { reportPromoFault } from '@/lib/promo/fault';
 import { useEffect, useRef } from 'react';
 import { TURNSTILE_ACTION } from '@/lib/promo/turnstile-action';
 
@@ -45,18 +46,22 @@ export function TurnstileBox({ siteKey, onToken }: Props) {
   useEffect(() => {
     let widget: string | undefined;
     let cancelled = false;
+    const failed = () => {
+      if (!cancelled) { onToken(''); reportPromoFault('captcha'); }
+    };
     loadScript().then(() => {
       const api = turnstile();
-      if (cancelled || !api || !box.current) return;
+      if (cancelled || !box.current) return;
+      if (!api) { failed(); return; }
       widget = api.render(box.current, {
         sitekey: siteKey,
         action: TURNSTILE_ACTION,
         language: 'es',
         callback: (token: string) => onToken(token),
         'expired-callback': () => onToken(''),
-        'error-callback': () => onToken(''),
+        'error-callback': failed,
       });
-    }).catch(() => onToken(''));
+    }).catch(failed);
     return () => {
       cancelled = true;
       if (widget) turnstile()?.remove(widget);

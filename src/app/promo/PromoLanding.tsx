@@ -5,6 +5,7 @@ import {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
 import { appStoreRedeemUrl, playRedeemUrl } from '@/config/stores';
+import { reportPromoFault } from '@/lib/promo/fault';
 import { trackPromoEvent } from '@/lib/analytics';
 import type { PromoOutcome } from '@/lib/analytics';
 import {
@@ -143,6 +144,7 @@ export function PromoLanding({
         trackPromoEvent('promo_view', { channel, store: chosen, state: reason ? 'closed' : 'offer' });
       }
     } catch {
+      reportPromoFault('landing');
       setView('failed');
     }
   }, [channel, query, suggestedStore]);
@@ -171,6 +173,7 @@ export function PromoLanding({
     }
     setBusy(true);
     setMessage('');
+    let captchaUnavailable = false;
     let error: PromoError = 'unavailable';
     try {
       const response = await fetch(`/api/promo?${query}`, {
@@ -186,6 +189,7 @@ export function PromoLanding({
           captchaToken: token,
         }),
       });
+      captchaUnavailable = response.headers.get('X-Promo-Fault') === 'captcha';
       const data = await response.json().catch(() => null);
       if (response.ok && data && typeof data.code === 'string') {
         if (!isDemo) {
@@ -209,6 +213,8 @@ export function PromoLanding({
       setCaptchaRound((round) => round + 1);
       setDemoChecked(false);
     }
+    if (!isDemo && (captchaUnavailable || error === 'captcha_failed')) reportPromoFault('captcha');
+    else if (!isDemo && error === 'unavailable') reportPromoFault('landing');
     if (!isDemo) trackPromoEvent('promo_claim', { channel, store, outcome: OUTCOMES[error] ?? 'error' });
     if (error === 'exhausted' || error === 'ended' || error === 'paused' || error === 'not_started' || error === 'not_found') {
       // Never celebrate: the gift was not assigned. Re-read the state to show what is still open.
@@ -403,7 +409,13 @@ export function PromoLanding({
               href={redeemUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackPromoEvent('promo_redeem_click', { channel: assignment.channel, store: assignment.store })}
+              onClick={() => {
+                trackPromoEvent('promo_redeem_click', { channel: assignment.channel, store: assignment.store });
+                // Never hold up navigation or send the coupon URL to analytics.
+                fetch('/api/promo/redeem-click', {
+                  method: 'POST', credentials: 'same-origin', keepalive: true, referrerPolicy: 'no-referrer',
+                }).catch(() => {});
+              }}
             >
               {`Canjear en ${name}`}
             </a>

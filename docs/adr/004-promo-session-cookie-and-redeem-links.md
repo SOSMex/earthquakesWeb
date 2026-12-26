@@ -28,3 +28,9 @@ Source: the cross-repository promo design and its web/API contract, kept outside
 ## Not changed
 
 DNS, AASA, `assetlinks.json`, `/invite`, `/join`, `src/middleware.ts`, the Next.js version.
+
+## Acquisition and operational signals
+
+A missing, repeated or unknown source is direct. Direct visitors can still choose from the public offers. The assignment retains its acquisition source on reload. Store links, the no-referrer policy and the analytics URL scrubber stay unchanged.
+
+The same-origin redeem-click POST carries only the existing cookie. The server resolves attribution from it. Fault reports accept only the landing and captcha categories, without a visitor cookie, query parameters or raw error messages. The web limits repeated fault calls per instance. The backend handles cross-instance deduplication. These optional signals must never delay store navigation. An offline browser or a complete outage can prevent reporting. A click does not establish redemption.
