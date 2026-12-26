@@ -29,6 +29,7 @@ const COMMUNITY = {
 };
 
 export const CHANNEL_COPY: Record<PromoChannel, { greeting: string[]; seal: string }> = {
+  direct: COMMUNITY,
   telegram: COMMUNITY,
   alertsismicomx: COMMUNITY,
   push: {

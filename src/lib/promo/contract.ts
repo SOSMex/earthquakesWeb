@@ -1,7 +1,7 @@
 // Shapes shared by /promo, /api/promo and the promotions API.
 // Mirrors version 1 of the promotions API contract.
 
-export const PROMO_CHANNELS = ['telegram', 'alertsismicomx', 'push'] as const;
+export const PROMO_CHANNELS = ['telegram', 'alertsismicomx', 'push', 'direct'] as const;
 export type PromoChannel = (typeof PROMO_CHANNELS)[number];
 
 export const PROMO_STORES = ['android', 'ios'] as const;
@@ -83,9 +83,9 @@ export const isPromoChannel = (value: unknown): value is PromoChannel => (
 );
 export const isPromoStore = (value: unknown): value is PromoStore => oneOf(PROMO_STORES, value);
 
-// An unknown or missing source counts as the public Telegram link (contract, section 2).
+// Keep the acquisition label separate from the public inventory pool.
 export function promoChannel(raw: unknown): PromoChannel {
-  return isPromoChannel(raw) ? raw : 'telegram';
+  return isPromoChannel(raw) ? raw : 'direct';
 }
 
 function parseTerms(value: Json): PromoTerms | null {

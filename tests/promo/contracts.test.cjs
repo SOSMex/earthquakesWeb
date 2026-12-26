@@ -129,10 +129,21 @@ test('GET with a cookie reports a retryable error when lookup fails, never a fre
   assert.equal((await fresh.json()).assignment, null);
 });
 
-test('unknown source falls back to telegram', async () => {
-  const net = upstream();
-  const body = await (await promoGet(get('?source=evil'), { config: live, fetchImpl: net.fetchImpl, production: true })).json();
-  assert.equal(body.channel, 'telegram');
+test('direct traffic uses public inventory without attributing it to Telegram', async () => {
+  const net = upstream({ claim: () => json(200, { ...ASSIGNMENT, channel: 'direct' }) });
+  const deps = { config: live, fetchImpl: net.fetchImpl, production: true };
+  const bodies = await Promise.all(['', '?source=evil', '?source=', '?source=telegram&source=push', '?source=direct']
+    .map(async (query) => (await promoGet(get(query), deps)).json()));
+  for (const body of bodies) {
+    assert.equal(body.channel, 'direct');
+    assert.deepEqual(body.offers.map((offer) => offer.channel), ['telegram']);
+  }
+  const result = await promoPost(post({ ...BODY, source: 'direct' }), deps);
+  assert.equal((await result.json()).channel, 'direct');
+  assert.equal(JSON.parse(net.api().at(-1).init.body).channel, 'direct');
+  const events = [];
+  trackPromoEvent('promo_request', { channel: 'direct', store: 'android' }, (name, data) => events.push(data.channel));
+  assert.deepEqual(events, ['direct']);
 });
 
 test('POST rejects a foreign origin before Turnstile or the API', async () => {
@@ -305,4 +316,59 @@ test('compiled loopback demo allows only same-origin simulation and keeps live H
     assert.equal(response.status, status);
   }
   assert.equal(net.calls.length, 0);
+});
+
+test('redeem clicks require live mode, same-origin and an existing claim cookie', async () => {
+  const { promoRedeemClick } = require('../../.tmp/promo/lib/promo/handler');
+  const calls = [];
+  const deps = {
+    config: promoConfig(LIVE_ENV), production: true,
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return new Response(null, { status: 204 }); },
+  };
+  const request = (headers = {}, body) => new Request(ORIGIN + '/api/promo/redeem-click', {
+    method: 'POST', body, headers: { host: 'sismosmx.app', origin: ORIGIN, cookie: PROMO_COOKIE + '=' + REFERENCE, ...headers },
+  });
+  assert.equal((await promoRedeemClick(request(), { ...deps, config: promoConfig({ PROMO_MODE: 'demo' }) })).status, 404);
+  assert.equal((await promoRedeemClick(request({ origin: 'https://other.test' }), deps)).status, 403);
+  assert.equal((await promoRedeemClick(request({ cookie: '' }), deps)).status, 400);
+  assert.equal((await promoRedeemClick(request({}, 'ignored'), deps)).status, 400);
+  assert.equal(calls.length, 0);
+  // Next exposes bodyless requests as empty readable streams in the live route.
+  const empty = new Request(request(), {
+    body: new ReadableStream({ start(controller) { controller.close(); } }), duplex: 'half',
+  });
+  const res = await promoRedeemClick(empty, deps);
+  assert.equal(res.status, 204);
+  assert.equal(res.headers.get('set-cookie'), null);
+  assert.match(res.headers.get('cache-control'), /no-store/);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, LIVE_ENV.PROMO_API_URL + '/claims/redeem-click');
+  assert.equal(calls[0].init.headers['X-Promo-Service-Key'], LIVE_ENV.PROMO_SERVICE_KEY);
+  assert.deepEqual(JSON.parse(calls[0].init.body), { campaign: LIVE_ENV.PROMO_CAMPAIGN, reference: REFERENCE });
+  const failed = await promoRedeemClick(request(), { ...deps, fetchImpl: async () => { throw new Error('offline'); } });
+  assert.equal(failed.status, 503);
+});
+
+test('fault reports are live-only, same origin, closed labels, cookieless and throttled separately', async () => {
+  const { promoFault } = require('../../.tmp/promo/lib/promo/handler');
+  const calls = [];
+  const deps = {
+    config: live, production: true,
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return new Response(null, { status: 204 }); },
+  };
+  const request = (kind, origin = ORIGIN) => new Request(ORIGIN + '/api/promo/fault', {
+    method: 'POST', headers: { origin, host: 'sismosmx.app', 'X-Promo-Fault': kind, cookie: PROMO_COOKIE + '=' + REFERENCE },
+  });
+  assert.equal((await promoFault(request('captcha'), { ...deps, config: promoConfig({ PROMO_MODE: 'demo' }) })).status, 404);
+  assert.equal((await promoFault(request('landing', 'https://bad.test'), deps)).status, 403);
+  assert.equal((await promoFault(request('fake code'), deps)).status, 400);
+  assert.equal(calls.length, 0);
+  const responses = await Promise.all(['captcha', 'landing', 'captcha', 'landing'].map((kind) => promoFault(request(kind), deps)));
+  assert.ok(responses.every((r) => r.status === 204 && !r.headers.has('set-cookie')));
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls.map(({ init }) => JSON.parse(init.body)), [
+    { campaign: LIVE_ENV.PROMO_CAMPAIGN, kind: 'captcha' },
+    { campaign: LIVE_ENV.PROMO_CAMPAIGN, kind: 'landing' },
+  ]);
+  assert.ok(calls.every(({ url, init }) => url.endsWith('/faults') && !JSON.stringify(init).includes(REFERENCE)));
 });
