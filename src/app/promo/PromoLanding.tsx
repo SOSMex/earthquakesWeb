@@ -15,7 +15,7 @@ import type {
   PromoAssignment, PromoChannel, PromoError, PromoOffer, PromoState, PromoStore,
 } from '@/lib/promo/contract';
 import { parseInvitationFragment } from '@/lib/promo/contract';
-import { redeemByText, renewalText, shortDeadline, STORE_NAMES } from '@/lib/promo/format';
+import { renewalText, shortDeadline, STORE_NAMES } from '@/lib/promo/format';
 import { TurnstileBox } from './TurnstileBox';
 import styles from './promo.module.css';
 
@@ -100,6 +100,74 @@ function Scene({ available }: { available: boolean }) {
       </div>
       <img className={styles.foreSnow} src={`${ASSET}/foreground-snow.svg`} alt="" />
     </div>
+  );
+}
+
+function PlayGuide({ step, trial }: { step: number; trial: string }) {
+  const slides = [
+    {
+      title: 'Abre Google Play',
+      text: 'En tu regalo, toca “Canjear en Google Play”. Si te pide el código, pégalo y toca “Canjear”. Si ya ves la prueba, sigue al paso 2.',
+      image: <img src={`${ASSET}/guide/play-redeem.png`} width="676" height="638" alt="Campo Ingresar código y botón Canjear en Google Play" />,
+    },
+    {
+      title: 'Revisa la prueba gratis',
+      text: 'Toca “Continuar” y revisa la fecha y el importe del primer cobro.',
+      image: (
+        <>
+          {trial === '30 días' && (
+            <img src={`${ASSET}/guide/play-trial.png`} width="672" height="109" alt="Prueba de 30 días para Sismos MX" />
+          )}
+          <img src={`${ASSET}/guide/play-continue.png`} width="676" height="359" alt="Aviso de renovación automática y botón Continuar" />
+        </>
+      ),
+    },
+    {
+      title: 'Vuelve a Sismos MX',
+      text: 'Después de confirmar la suscripción, toca “Abrir” en Google Play. Si aún no ves Pro, toca “Restaurar compras” en la pantalla de Pro.',
+      image: <img src={`${ASSET}/guide/play-open.png`} width="720" height="405" alt="Ficha de Sismos MX en Google Play con el botón Abrir a la derecha" />,
+    },
+  ];
+  const slide = slides[step];
+  return (
+    <>
+      <h1 className={styles.guideTitle}>{slide.title}</h1>
+      <p className={styles.lead}>
+        {slide.text}
+        {step === 1 && (
+          <strong className={styles.priceWarning}>
+            Si Google Play indica un cobro hoy o no muestra la prueba gratis, no te suscribas.
+          </strong>
+        )}
+      </p>
+      <figure className={styles.playGuide}>
+        <div>{slide.image}</div>
+        <figcaption className={styles.caption}>Captura de Google Play · Android</figcaption>
+      </figure>
+      {step === 0 && (
+        <details className={styles.details}>
+          <summary>¿Se abrió la página de juegos?</summary>
+          <p>
+            Copia el código de tu regalo. En la app Google Play, toca tu perfil,
+            “Pagos y suscripciones” y “Canjear código”.
+          </p>
+        </details>
+      )}
+      {step === 1 && (
+        <details className={styles.details}>
+          <summary>¿Te pide una forma de pago?</summary>
+          <p>
+            Google Play puede pedirla incluso para una prueba gratis. Si decides continuar,
+            agrega tus datos solo en Google Play.
+          </p>
+          <figure className={styles.playGuide}>
+            <div>
+              <img src={`${ASSET}/guide/play-payment-title.png`} width="672" height="110" alt="Google Play indica que debes agregar una forma de pago" />
+            </div>
+          </figure>
+        </details>
+      )}
+    </>
   );
 }
 
@@ -386,16 +454,22 @@ export function PromoLanding({
             <div className={styles.dots} aria-hidden="true">
               {[0, 1, 2].map((item) => <i key={item} data-on={item <= step} />)}
             </div>
-            <h1 className={styles.title} style={{ marginTop: 24 }}>{titles[step]}</h1>
-            <div className={styles.stage} aria-hidden="true">
-              <div className={styles.mini}>
-                <strong>{minis[step][0]}</strong>
-                <span>{minis[step][1]}</span>
-                <em>{minis[step][2]}</em>
-              </div>
-            </div>
-            <p className={styles.caption}>Pantalla de ejemplo</p>
-            <p className={styles.lead}>{texts[step]}</p>
+            {assignment.store === 'android' ? (
+              <PlayGuide step={step} trial={assignment.trialLabel} />
+            ) : (
+              <>
+                <h1 className={styles.guideTitle}>{titles[step]}</h1>
+                <div className={styles.stage} aria-hidden="true">
+                  <div className={styles.mini}>
+                    <strong>{minis[step][0]}</strong>
+                    <span>{minis[step][1]}</span>
+                    <em>{minis[step][2]}</em>
+                  </div>
+                </div>
+                <p className={styles.caption}>Pantalla de ejemplo</p>
+                <p className={styles.lead}>{texts[step]}</p>
+              </>
+            )}
             <button
               type="button"
               className={styles.secondary}
@@ -419,20 +493,19 @@ export function PromoLanding({
         {header}
         <section className={styles.pad}>
           <h1 className={styles.couponTitle}>{CAMPAIGN_COPY.couponTitle}</h1>
-          <p className={styles.lead}>{`Guarda tu código de un solo uso antes de abrir ${name}.`}</p>
           <div className={styles.ticket}>
-            <span className={styles.ticketLabel}>{`Sismos MX / Pro por ${assignment.trialLabel}`}</span>
+            <span className={styles.ticketLabel}>{`Pro gratis por ${assignment.trialLabel}`}</span>
             <strong className={styles.code}>{assignment.code}</strong>
             <button type="button" className={styles.copy} onClick={copyCode}>{copied ? '¡Copiado!' : 'Copiar código'}</button>
           </div>
           {otherStore && (
             <p className={styles.note}>{`Tu regalo ya quedó asignado para ${name}. Una vez asignado, no se puede cambiar de tienda.`}</p>
           )}
-          <p className={styles.note}>
-            {`La tienda puede pedirte un método de pago. Después de la prueba, se renueva por ${renewalText(assignment)}. Cancela en ${name} antes del cobro. `}
-            {`Canjéalo antes del ${redeemByText(assignment.redeemByUtc)}.`}
-          </p>
-          <p className={styles.fine}>La suscripción se activa al confirmar en la tienda.</p>
+          <div className={styles.couponTerms}>
+            <p>{`Después, ${renewalText(assignment)}.`}</p>
+            <p>{`Canje hasta el ${shortDeadline(assignment.redeemByUtc)}`}</p>
+            {assignment.store === 'android' && <p>Si te cobran hoy, no confirmes.</p>}
+          </div>
           <div className={styles.alert} role="alert">{message}</div>
           {isDemo ? (
             <button type="button" className={styles.primary} onClick={() => setMessage('Demo: aquí se abriría la tienda. No se inicia ninguna suscripción.')}>
@@ -462,6 +535,12 @@ export function PromoLanding({
           >
             Cómo canjearlo
           </button>
+          <details className={styles.details}>
+            <summary>Condiciones del canje</summary>
+            <p className={styles.fine}>
+              {`Guarda tu código de un solo uso. ${name} puede pedirte un método de pago. Confirma solo si ves ${assignment.trialLabel} gratis. La suscripción se activa al confirmar y se renueva automáticamente. Cancela en ${name} antes del cobro.`}
+            </p>
+          </details>
         </section>
       </div>
     );

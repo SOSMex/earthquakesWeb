@@ -132,6 +132,9 @@
 .signature { margin-top: 18px; font-size: 14px; font-weight: 600; color: var(--pine); }
 .farewell { font-family: var(--font-promo-serif), Georgia, serif; color: var(--ruby); font-size: 24px; line-height: 1.2; margin: 36px 0 0; }
 
+.couponTerms { margin: 20px auto; color: #5b556b; font-size: 13px; line-height: 1.5; text-wrap: balance; }
+.couponTerms p:first-child { font-weight: 600; font-size: 15px; color: var(--ink); }
+.couponTerms p + p { margin-top: 4px; }
 .couponTitle { font-family: inherit; font-size: 28px; font-weight: 700; line-height: 1.15; text-wrap: balance; margin: 32px 0 0; }
 .ticket {
   margin-top: 28px; background: var(--pine); color: #fff; border-radius: 22px; padding: 22px 16px 24px; position: relative;
@@ -146,6 +149,12 @@
 .copy { border: 0; border-radius: 999px; padding: 10px 20px; background: var(--gold); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 
 .step { padding: 36px 24px 40px; text-align: center; }
+.guideTitle { margin: 24px 0 0; font-size: 28px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.priceWarning { display: block; margin-top: 12px; color: var(--ruby); text-wrap: pretty; }
+.playGuide { margin: 22px auto 0; max-width: 360px; }
+.playGuide > div { overflow: hidden; border-radius: 16px; background: #131314; }
+.playGuide img { display: block; width: 100%; height: auto; }
+.playGuide img + img { margin-top: 8px; }
 .stepCount { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: var(--pine); }
 .dots { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
 .dots i { width: 36px; height: 4px; border-radius: 4px; background: #e6dfd0; }
