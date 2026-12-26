@@ -104,6 +104,31 @@ test('GET with the cookie recovers the same code through lookup only', async () 
   assert.equal(response.headers.get('set-cookie'), null);
 });
 
+test('GET with a cookie reports a retryable error when lookup fails, never a fresh offer', async () => {
+  const failures = [
+    () => json(503, { error: 'unavailable' }, { 'Retry-After': '9' }),
+    () => json(429, { error: 'busy' }),
+    () => json(500, { error: 'boom' }),
+    () => { throw new Error('socket hang up'); },
+  ];
+  for (const lookup of failures) {
+    const net = upstream({ lookup });
+    // eslint-disable-next-line no-await-in-loop
+    const response = await promoGet(get('', `${PROMO_COOKIE}=${REFERENCE}`), { config: live, fetchImpl: net.fetchImpl, production: true });
+    assert.equal(response.status, 503);
+    // eslint-disable-next-line no-await-in-loop
+    assert.deepEqual(await response.json(), { error: 'unavailable' });
+    assert.ok(response.headers.get('retry-after'));
+    assert.equal(response.headers.get('set-cookie'), null);
+    assert.equal(net.api().some((call) => call.url.endsWith('/claims')), false);
+  }
+  // A definite "no claim for this reference" still shows the offer.
+  const net = upstream({ lookup: () => json(404, { error: 'not_found' }) });
+  const fresh = await promoGet(get('', `${PROMO_COOKIE}=${REFERENCE}`), { config: live, fetchImpl: net.fetchImpl, production: true });
+  assert.equal(fresh.status, 200);
+  assert.equal((await fresh.json()).assignment, null);
+});
+
 test('unknown source falls back to telegram', async () => {
   const net = upstream();
   const body = await (await promoGet(get('?source=evil'), { config: live, fetchImpl: net.fetchImpl, production: true })).json();

@@ -84,6 +84,12 @@ export async function promoState(
     reference ? api.lookup(reference) : Promise.resolve(null),
   ]);
   if (!campaign.ok) return campaign;
+  // A browser that holds a reference may already own a code. Only a definite
+  // "not_found" means it does not; any other lookup failure is reported as a
+  // retryable error instead of presenting the page as a fresh offer.
+  if (found && !found.ok && found.error !== 'not_found') {
+    return failure('unavailable', { retryAfter: found.retryAfter ?? 5, definite: false });
+  }
   return {
     ok: true,
     value: {
