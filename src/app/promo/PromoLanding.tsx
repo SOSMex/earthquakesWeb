@@ -112,7 +112,7 @@ function PlayGuide({ step, trial }: { step: number; trial: string }) {
     },
     {
       title: 'Revisa la prueba gratis',
-      text: 'Toca “Continuar”. Antes de suscribirte, revisa que aparezca la prueba gratis, cuánto pagarás después y la fecha del primer cobro.',
+      text: 'Toca “Continuar” y revisa la fecha y el importe del primer cobro.',
       image: (
         <>
           {trial === '30 días' && (
@@ -132,7 +132,14 @@ function PlayGuide({ step, trial }: { step: number; trial: string }) {
   return (
     <>
       <h1 className={styles.guideTitle}>{slide.title}</h1>
-      <p className={styles.lead}>{slide.text}</p>
+      <p className={styles.lead}>
+        {slide.text}
+        {step === 1 && (
+          <strong className={styles.priceWarning}>
+            Si Google Play indica un cobro hoy o no muestra la prueba gratis, no te suscribas.
+          </strong>
+        )}
+      </p>
       <figure className={styles.playGuide}>
         <div>{slide.image}</div>
         <figcaption className={styles.caption}>Captura de Google Play · Android</figcaption>
