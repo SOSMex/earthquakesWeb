@@ -103,6 +103,44 @@ function Scene({ available }: { available: boolean }) {
   );
 }
 
+function PlayGuide({ step, trial }: { step: number; trial: string }) {
+  const slides = [
+    {
+      title: 'Abre Google Play',
+      text: 'En tu regalo, toca “Canjear en Google Play”. Si te pide el código, pégalo y toca “Canjear”. Si ya ves la prueba, sigue al paso 2.',
+      image: <img src={`${ASSET}/guide/play-redeem.png`} width="676" height="638" alt="Campo Ingresar código y botón Canjear en Google Play" />,
+    },
+    {
+      title: 'Revisa la prueba gratis',
+      text: 'Toca “Continuar”. Antes de suscribirte, revisa que aparezca la prueba gratis, cuánto pagarás después y la fecha del primer cobro.',
+      image: (
+        <>
+          {trial === '30 días' && (
+            <img src={`${ASSET}/guide/play-trial.png`} width="672" height="109" alt="Prueba de 30 días para Sismos MX" />
+          )}
+          <img src={`${ASSET}/guide/play-continue.png`} width="676" height="359" alt="Aviso de renovación automática y botón Continuar" />
+        </>
+      ),
+    },
+    {
+      title: 'Vuelve a Sismos MX',
+      text: 'Después de confirmar la suscripción, toca “Abrir” en Google Play. Si aún no ves Pro, toca “Restaurar compras” en la pantalla de Pro.',
+      image: <img src={`${ASSET}/guide/play-open.png`} width="720" height="405" alt="Ficha de Sismos MX en Google Play con el botón Abrir a la derecha" />,
+    },
+  ];
+  const slide = slides[step];
+  return (
+    <>
+      <h1 className={styles.guideTitle}>{slide.title}</h1>
+      <p className={styles.lead}>{slide.text}</p>
+      <figure className={styles.playGuide}>
+        <div>{slide.image}</div>
+        <figcaption className={styles.caption}>Captura de Google Play · Android</figcaption>
+      </figure>
+    </>
+  );
+}
+
 export function PromoLanding({
   channel, suggestedStore, siteKey, demo, telegramUrl,
 }: Props) {
@@ -386,16 +424,22 @@ export function PromoLanding({
             <div className={styles.dots} aria-hidden="true">
               {[0, 1, 2].map((item) => <i key={item} data-on={item <= step} />)}
             </div>
-            <h1 className={styles.title} style={{ marginTop: 24 }}>{titles[step]}</h1>
-            <div className={styles.stage} aria-hidden="true">
-              <div className={styles.mini}>
-                <strong>{minis[step][0]}</strong>
-                <span>{minis[step][1]}</span>
-                <em>{minis[step][2]}</em>
-              </div>
-            </div>
-            <p className={styles.caption}>Pantalla de ejemplo</p>
-            <p className={styles.lead}>{texts[step]}</p>
+            {assignment.store === 'android' ? (
+              <PlayGuide step={step} trial={assignment.trialLabel} />
+            ) : (
+              <>
+                <h1 className={styles.guideTitle}>{titles[step]}</h1>
+                <div className={styles.stage} aria-hidden="true">
+                  <div className={styles.mini}>
+                    <strong>{minis[step][0]}</strong>
+                    <span>{minis[step][1]}</span>
+                    <em>{minis[step][2]}</em>
+                  </div>
+                </div>
+                <p className={styles.caption}>Pantalla de ejemplo</p>
+                <p className={styles.lead}>{texts[step]}</p>
+              </>
+            )}
             <button
               type="button"
               className={styles.secondary}

@@ -146,6 +146,11 @@
 .copy { border: 0; border-radius: 999px; padding: 10px 20px; background: var(--gold); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 
 .step { padding: 36px 24px 40px; text-align: center; }
+.guideTitle { margin: 24px 0 0; font-size: 28px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.playGuide { margin: 22px auto 0; max-width: 360px; }
+.playGuide > div { overflow: hidden; border-radius: 16px; background: #131314; }
+.playGuide img { display: block; width: 100%; height: auto; }
+.playGuide img + img { margin-top: 8px; }
 .stepCount { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: var(--pine); }
 .dots { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
 .dots i { width: 36px; height: 4px; border-radius: 4px; background: #e6dfd0; }
