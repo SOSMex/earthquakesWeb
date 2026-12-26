@@ -8,6 +8,35 @@ export const content = `<h2>Estadísticas de uso del sitio web</h2>
     <a href="https://vercel.com/docs/analytics/privacy-policy">la documentación de privacidad
     de Vercel Web Analytics</a>. La descarga sigue disponible si la medición está bloqueada.
 </p>
+<h2 id="promo">Regalos y promociones de Sismos MX Pro</h2>
+<p>La página de regalos (sismosmx.app/promo) entrega un código de tienda de un solo uso sin pedir
+    correo, nombre ni cuenta. Si pides un regalo, guardamos en tu navegador una cookie funcional
+    llamada <code>__Host-smx_promo</code> durante 90 días. Contiene un identificador aleatorio que
+    solo sirve para mostrarte de nuevo el mismo código si recargas la página o vuelves de la tienda.
+    No la usamos para publicidad ni para medir visitas, y no se crea por solo ver la página. Si la
+    borras o cambias de navegador, la página ya no podrá mostrarte el código.
+</p>
+<p>Antes de entregar un código usamos Cloudflare Turnstile para comprobar que la solicitud viene
+    de una persona. Cloudflare recibe datos técnicos de tu navegador y tu dirección IP para esa
+    verificación, conforme a su
+    <a href="https://www.cloudflare.com/privacypolicy/">política de privacidad</a>. En nuestros
+    servidores guardamos una huella irreversible del identificador de la cookie, el código asignado
+    cifrado, el canal, la tienda y la fecha. La medición de esta página con Vercel Web Analytics
+    registra solo el canal, la tienda y el paso del recorrido. Nunca incluye el código ni el
+    identificador.
+</p>
+<p><strong>Condiciones.</strong> Promoción para México, limitada al número de códigos de cada
+    canal y tienda y a la vigencia que se muestra en la página antes de pedir el regalo. Un código
+    por persona. Los códigos no se reponen ni se cambian de tienda. El código da una prueba gratuita
+    de Sismos MX Pro en la suscripción anual. La duración de la prueba, el precio de renovación y la
+    fecha límite de canje son los que se muestran en la página y los que confirma la tienda. La
+    suscripción se renueva automáticamente al terminar la prueba, salvo que canceles antes en
+    Google Play o en el App Store. Google Play y el App Store deciden si tu cuenta puede canjear el
+    código y pueden pedir un método de pago. En el App Store la oferta es solo para quienes no han
+    tenido antes una suscripción o prueba de Sismos MX Pro. Ver o copiar un código no activa ninguna
+    suscripción ni genera un cobro. Las alertas y los avisos sísmicos funcionan igual con o sin Pro.
+    Dudas: <a href="mailto:soporte@sismos-mexico.com">soporte@sismos-mexico.com</a>.
+</p>
 <p>En cumplimiento a lo dispuesto en la Ley Federal de Protecci&oacute;n de Datos Personales
     en Posesi&oacute;n de los Particulares y su Reglamento (ambas en su conjunto la &ldquo;Ley
     y Reglamento&rdquo;) Oscar Emilio P&eacute;rez Mart&iacute;nez con domicilio en&nbsp;Bugambilia
