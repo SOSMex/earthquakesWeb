@@ -372,3 +372,22 @@ test('fault reports are live-only, same origin, closed labels, cookieless and th
   ]);
   assert.ok(calls.every(({ url, init }) => url.endsWith('/faults') && !JSON.stringify(init).includes(REFERENCE)));
 });
+
+test('an unavailable verification service is distinct from a landing outage and cannot consume a code', async () => {
+  const calls = [];
+  const response = await promoPost(post(BODY), {
+    config: live, production: true,
+    fetchImpl: async (url) => { calls.push(url); throw new Error('offline'); },
+  });
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get('X-Promo-Fault'), 'captcha');
+  assert.equal(response.headers.get('set-cookie'), null);
+  assert.deepEqual(await response.json(), { error: 'unavailable' });
+  assert.deepEqual(calls, ['https://challenges.cloudflare.com/turnstile/v0/siteverify']);
+  const upstreamFailure = upstream({ claim: () => json(503, { error: 'unavailable' }) });
+  const unavailable = await promoPost(post(BODY), {
+    config: live, production: true, fetchImpl: upstreamFailure.fetchImpl,
+  });
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.headers.get('X-Promo-Fault'), null);
+});
