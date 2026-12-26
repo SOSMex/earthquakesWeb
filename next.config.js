@@ -10,6 +10,23 @@ const nextConfig = {
         ],
       },
       {
+        // RFC-050 promo: never cached, never indexed, no referrer to the stores.
+        source: '/promo',
+        headers: [
+          { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      },
+      {
+        source: '/api/promo',
+        headers: [
+          { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      },
+      {
         // Android App Links
         source: '/.well-known/assetlinks.json',
         headers: [
