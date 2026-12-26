@@ -506,7 +506,11 @@ export function PromoLanding({
             {`La tienda puede pedirte un método de pago. Después de la prueba, se renueva por ${renewalText(assignment)}. Cancela en ${name} antes del cobro. `}
             {`Canjéalo antes del ${redeemByText(assignment.redeemByUtc)}.`}
           </p>
-          <p className={styles.fine}>La suscripción se activa al confirmar en la tienda.</p>
+          <p className={styles.fine}>
+            {assignment.store === 'android'
+              ? `Confirma solo si ves ${assignment.trialLabel} gratis y ningún cobro hoy.`
+              : 'La suscripción se activa al confirmar en la tienda.'}
+          </p>
           <div className={styles.alert} role="alert">{message}</div>
           {isDemo ? (
             <button type="button" className={styles.primary} onClick={() => setMessage('Demo: aquí se abriría la tienda. No se inicia ninguna suscripción.')}>
