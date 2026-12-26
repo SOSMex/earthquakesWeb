@@ -20,6 +20,7 @@ import { TurnstileBox } from './TurnstileBox';
 import styles from './promo.module.css';
 
 type Props = {
+  live: boolean;
   channel: PromoChannel;
   suggestedStore: PromoStore | null;
   siteKey: string;
@@ -172,7 +173,7 @@ function PlayGuide({ step, trial }: { step: number; trial: string }) {
 }
 
 export function PromoLanding({
-  channel, suggestedStore, siteKey, demo, telegramUrl,
+  channel, suggestedStore, siteKey, demo, telegramUrl, live,
 }: Props) {
   const [view, setView] = useState<View>('loading');
   const [state, setState] = useState<PromoState | null>(null);
@@ -189,6 +190,8 @@ export function PromoLanding({
   const [otherStore, setOtherStore] = useState(false);
   const attemptId = useRef('');
   const invitation = useRef<string>();
+  const entrySeen = useRef(false);
+  const loadVersion = useRef(0);
   const query = useMemo(() => {
     const params = new URLSearchParams({ source: channel });
     if (demo) params.set('demo', demo);
@@ -196,11 +199,14 @@ export function PromoLanding({
   }, [channel, demo]);
 
   const load = useCallback(async () => {
+    loadVersion.current += 1;
+    const version = loadVersion.current;
     setView('loading');
     try {
       const response = await fetch(`/api/promo?${query}`, { cache: 'no-store', credentials: 'same-origin' });
       if (!response.ok) throw new Error('state');
       const next = await response.json() as PromoState;
+      if (version !== loadVersion.current) return;
       if (next.mode === 'live' && channel === 'push') {
         next.offers = next.offers.filter((item) => item.store === 'android');
       }
@@ -212,7 +218,7 @@ export function PromoLanding({
         setView('coupon');
         if (next.mode === 'live') {
           trackPromoEvent('promo_view', {
-            channel: next.assignment.channel, store: next.assignment.store, state: 'coupon',
+            channel, assignment_channel: next.assignment.channel, store: next.assignment.store, state: 'coupon',
           });
         }
         return;
@@ -228,6 +234,7 @@ export function PromoLanding({
         trackPromoEvent('promo_view', { channel, store: chosen, state: reason ? 'closed' : 'offer' });
       }
     } catch {
+      if (version !== loadVersion.current) return;
       reportPromoFault('landing');
       setView('failed');
     }
@@ -236,17 +243,26 @@ export function PromoLanding({
   useEffect(() => {
     function capture() {
       const { hash, pathname, search } = window.location;
-      if (channel !== 'push') invitation.current = undefined;
-      if (hash.startsWith('#invite=')) {
-        if (channel === 'push') invitation.current = parseInvitationFragment(hash);
-        window.history.replaceState(window.history.state, '', pathname + search);
+      const hasInvite = hash.startsWith('#invite=');
+      // Keep the in-memory invitation through Strict Mode's second setup.
+      if (entrySeen.current && !hasInvite) return;
+      entrySeen.current = true;
+      invitation.current = channel === 'push' && hasInvite ? parseInvitationFragment(hash) : undefined;
+      if (hasInvite) window.history.replaceState(window.history.state, '', pathname + search);
+      if (live) {
+        let kind: 'public' | 'missing' | 'malformed' | 'personal' = 'public';
+        if (channel === 'push') {
+          kind = hasInvite ? 'malformed' : 'missing';
+          if (invitation.current) kind = 'personal';
+        }
+        trackPromoEvent('promo_entry', { channel, link_kind: kind });
       }
       load();
     }
     capture();
     window.addEventListener('hashchange', capture);
     return () => window.removeEventListener('hashchange', capture);
-  }, [channel, load]);
+  }, [channel, load, live]);
 
   const offer = state?.offers.find((item) => item.store === store && item.state === 'available') ?? null;
   const isDemo = state?.mode === 'demo';
@@ -293,6 +309,7 @@ export function PromoLanding({
         if (!isDemo) {
           trackPromoEvent('promo_claim', {
             channel: data.channel,
+            entry_channel: channel,
             store: data.store,
             outcome: data.result === 'recovered' ? 'recovered' : 'assigned',
           });
@@ -333,7 +350,7 @@ export function PromoLanding({
     try {
       await navigator.clipboard.writeText(assignment.code);
       setCopied(true);
-      if (!isDemo) trackPromoEvent('promo_copy', { channel: assignment.channel, store: assignment.store });
+      if (!isDemo) trackPromoEvent('promo_copy', { channel: assignment.channel, entry_channel: channel, store: assignment.store });
     } catch {
       setCopied(false);
       setMessage('Mantén presionado el código para copiarlo.');
@@ -476,7 +493,7 @@ export function PromoLanding({
               onClick={() => {
                 if (step === 2) { setView('coupon'); return; }
                 setStep(step + 1);
-                if (!isDemo) trackPromoEvent('promo_guide', { channel: assignment.channel, store: assignment.store, step: (step + 2) as 2 | 3 });
+                if (!isDemo) trackPromoEvent('promo_guide', { channel: assignment.channel, entry_channel: channel, store: assignment.store, step: (step + 2) as 2 | 3 });
               }}
             >
               {step === 2 ? 'Volver a mi código' : 'Siguiente paso'}
@@ -518,7 +535,7 @@ export function PromoLanding({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => {
-                trackPromoEvent('promo_redeem_click', { channel: assignment.channel, store: assignment.store });
+                trackPromoEvent('promo_redeem_click', { channel: assignment.channel, entry_channel: channel, store: assignment.store });
                 // Never hold up navigation or send the coupon URL to analytics.
                 fetch('/api/promo/redeem-click', {
                   method: 'POST', credentials: 'same-origin', keepalive: true, referrerPolicy: 'no-referrer',
@@ -531,7 +548,7 @@ export function PromoLanding({
           <button
             type="button"
             className={styles.link}
-            onClick={() => { setStep(0); setView('guide'); if (!isDemo) trackPromoEvent('promo_guide', { channel: assignment.channel, store: assignment.store, step: 1 }); }}
+            onClick={() => { setStep(0); setView('guide'); if (!isDemo) trackPromoEvent('promo_guide', { channel: assignment.channel, entry_channel: channel, store: assignment.store, step: 1 }); }}
           >
             Cómo canjearlo
           </button>

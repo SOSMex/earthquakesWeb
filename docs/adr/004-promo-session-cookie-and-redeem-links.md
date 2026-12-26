@@ -44,3 +44,19 @@ through its cookie, even without a fragment. Sharing the link can transfer its
 one use, never access to the original coupon. Do not record fragments in telemetry.
 Deploy the invitations API first with the push pool paused. Demo and public channels
 do not accept invitation fields. Reminder selection is a separate operator step.
+
+### Entry attribution correction · 26 Dec 2026
+
+For a live visit, emit one best-effort `promo_entry` before the campaign GET.
+Use the normalized URL channel. `link_kind=personal` means a well-formed push
+fragment, never proof of identity, delivery, validity in SQL, or a tap. Other
+values are missing, malformed (push), and public. A retry is not a new entry.
+Do not send the fragment, URL, code, visitor identifier or message identifier.
+
+For `promo_view`, channel now means the arriving channel even on cookie
+recovery. A coupon view also includes `assignment_channel`. Successful claims,
+copy, guide and redeem clicks retain their historical assignment channel and
+add `entry_channel`. E.g. a push reopening a Telegram coupon gives a push entry,
+a push coupon view with Telegram assignment, and a Telegram redeem click with
+push entry. Inventory, cookies, SQL click attribution and demo mode are unchanged.
+Do not combine historical coupon views with new ones as a single entry series.

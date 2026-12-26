@@ -29,14 +29,16 @@ function harness({ ua = 'Android', device = '', touch = 0, blocked = false, stor
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX },
     }).outputText;
     const localRequire = (id) => {
-      if (id === 'react') return { ...React, useEffect: (fn) => effects.push(fn), useRef: (value) => ({ current: value }) };
+      if (id.endsWith('.css')) return { default: {} };
+      if (id === './TurnstileBox') return { TurnstileBox: () => null };
+      if (id === 'react') return { ...React, useCallback: (fn) => fn, useMemo: (fn) => fn(), useState: (x) => [x, () => {}], useEffect: (fn) => effects.push(fn), useRef: (value) => ({ current: value }) };
       if (id === '@vercel/analytics') return { track(name, props) { calls.push([name, props]); if (blocked) throw Error('blocked tracking'); } };
       if (id.startsWith('@/')) return load(id.slice(2));
       if (id.startsWith('.')) return load(path.resolve(path.dirname(full), id));
       return require(id);
     };
     vm.runInNewContext(output, { exports: module.exports, module, require: localRequire,
-      window: browser, navigator: { userAgent: ua, platform: device, maxTouchPoints: touch },
+      window: browser, fetch: (...args) => browser.fetch(...args), navigator: { userAgent: ua, platform: device, maxTouchPoints: touch },
       sessionStorage: storage, URL, URLSearchParams, process,
     }, { filename: full });
     return module.exports;
@@ -102,4 +104,51 @@ test('store link preserves SSR anchor semantics and click survives tracking fail
   assert.match(html, /target="_blank"/);
   assert.match(html, />App Store<\/a>/);
   assert.doesNotMatch(html, /placement=|store=/);
+});
+
+async function visitGift({ hash, channel = 'push', live = true, failure = false }) {
+  const h = harness();
+  const w = h.browser;
+  Object.assign(w.location, { hash, pathname: '/promo', search: '?source=' + channel });
+  w.history = { replaceState(_state, _title, url) {
+    assert.equal(url, w.location.pathname + w.location.search);
+    w.location.hash = '';
+  } };
+  w.addEventListener = () => {};
+  w.removeEventListener = () => {};
+  w.fetch = async (url) => {
+    if (url === '/api/promo/fault') return {};
+    assert.equal(url, '/api/promo?source=' + channel);
+    if (live) assert.equal(h.calls[0][0], 'promo_entry');
+    return { ok: !failure, json: async () => ({
+      mode: live ? 'live' : 'demo', offers: [],
+      assignment: { channel: 'telegram', store: 'android', code: 'FAKE-CODE' },
+    }) };
+  };
+  const { PromoLanding } = h.load('app/promo/PromoLanding');
+  PromoLanding({ channel, live, siteKey: '', demo: null, suggestedStore: 'android' });
+  h.effects[0]()();
+  h.effects[0](); // Strict Mode runs setup again after cleanup.
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(w.location.hash, '');
+  return JSON.parse(JSON.stringify(h.calls));
+}
+
+test('personal push recovering Telegram coupon keeps both sources without identifiers', async () => {
+  const calls = await visitGift({ hash: '#invite=' + 'a'.repeat(64) });
+  assert.deepEqual(calls, [
+    ['promo_entry', { campaign: 'navidad-2026', channel: 'push', link_kind: 'personal' }],
+    ['promo_view', { campaign: 'navidad-2026', channel: 'push', assignment_channel: 'telegram', store: 'android', state: 'coupon' }],
+  ]);
+});
+
+test('live entry survives failed state loads and demo excludes all gift metrics', async () => {
+  for (const [hash, kind] of [['', 'missing'], ['#invite=bad', 'malformed']]) {
+    const calls = await visitGift({ hash, failure: true });
+    assert.deepEqual(calls, [['promo_entry', { campaign: 'navidad-2026', channel: 'push', link_kind: kind }]]);
+  }
+  assert.deepEqual(await visitGift({ hash: '#invite=' + '1'.repeat(64), live: false }), []);
+  const calls = await visitGift({ channel: 'direct', hash: '#invite=' + 'b'.repeat(64) });
+  assert.equal(calls[0][1].link_kind, 'public');
+  assert.equal(calls[1][1].channel, 'direct');
 });

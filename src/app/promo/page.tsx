@@ -46,6 +46,8 @@ export default function PromoPage({ searchParams }: { searchParams: Search }) {
   return (
     <main className={`${styles.page} ${sans.variable} ${serif.variable}`}>
       <PromoLanding
+        key={[config.mode, promoChannel(searchParams.source), suggested, demo].join(':')}
+        live={config.mode === 'live'}
         channel={promoChannel(searchParams.source)}
         suggestedStore={suggested}
         siteKey={config.turnstileSiteKey}

@@ -9,3 +9,10 @@ Keep push paused through migration 009, API, web, private digest import, invento
 
 ## Verification
 npm run test:promo, npm run lint, npm run typecheck, npm run build and a mobile demo.
+
+## Entry attribution correction · RFC-050, ADRs 003 and 004
+Count a live entry before state lookup, including failures. A recovered coupon
+must not erase this visit's source. Preserve the original source for claims and
+store clicks. Test a push with an existing Telegram cookie, malformed fragments,
+demo exclusion, duplicate effects and privacy. No new URL, database, SDK or
+redemption contract. Verify promo/analytics tests, lint, typecheck and build.
