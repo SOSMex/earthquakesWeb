@@ -38,3 +38,10 @@ next-env.d.ts
 
 # Focused family-link contract compilation
 /.tmp/
+
+# Generated worker, local bindings and emulated storage
+.open-next/
+.wrangler/
+.dev.vars*
+.env
+.env.*
