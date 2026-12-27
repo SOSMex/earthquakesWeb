@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { get } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { setTimeout as delay } from 'node:timers/promises';
+import { checkExpiry } from './isr.mjs';
 
 const node = 'http://127.0.0.1:46124';
 const worker = 'http://127.0.0.1:46125';
@@ -9,6 +9,8 @@ const mock = 'http://127.0.0.1:46123';
 const read = (base, path, options) => fetch(base + path, {
   redirect: 'manual', signal: AbortSignal.timeout(15000), ...options,
 });
+const buildId = readFileSync('.next/BUILD_ID', 'utf8').trim();
+const seeds = await (await read(worker, '/__fixture/seed?build=' + encodeURIComponent(buildId))).json();
 let failures = 0;
 async function check(name, test) {
   try { await test(); console.log('PASS', name); }
@@ -118,20 +120,5 @@ await check('local burst', async () => {
   console.log('loopback n=32 concurrency=4 p95(ms)', Math.round(timings[30]));
 });
 
-await check('time-based ISR', async () => {
-  assert.equal(await (await read(mock, '/advance', { method: 'POST' })).json(), 2);
-  await delay(62000);
-  const pending = new Set(['/', '/sismos', '/sismos/hoy', '/sitemap.xml']);
-  for (let i = 0; i < 10 && pending.size; i++) {
-    await Promise.all([...pending].map(async path => {
-      const response = await read(worker, path);
-      assert.equal(response.status, 200);
-      const body = await response.text();
-      if (body.includes('muestra-2')) pending.delete(path);
-      else assert(body.includes('muestra-1'));
-    }));
-    if (pending.size) await delay(1500);
-  }
-  assert.equal(pending.size, 0, 'Stale pages: ' + [...pending].join(', '));
-});
+await check('time-based ISR', () => checkExpiry(read, worker, mock, seeds));
 assert.equal(failures, 0);
