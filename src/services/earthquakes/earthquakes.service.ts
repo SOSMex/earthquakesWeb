@@ -4,6 +4,7 @@ import { BASE_URL } from '@/config';
 import { decodePublicEvent, isPublicEventId } from '@/lib/family-links';
 
 export async function getEarthquakesData(limit: number = 10, page: number = 1) {
+  if (!BASE_URL) return {};
   try {
     const response = await fetch(
       `${BASE_URL}/api/earthquakes/latest?key=${process.env.SELF_SECRET}&limit=${limit}&page=${page}`,
@@ -23,6 +24,7 @@ export async function getStatistics(
   startDate: string,
   endDate: string,
 ) {
+  if (!BASE_URL) return {};
   try {
     const params = new URLSearchParams({ startDate, endDate });
     const url = `${BASE_URL}/api/earthquakes/statistics`
