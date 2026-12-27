@@ -12,9 +12,9 @@ export async function getEarthquakesData(limit: number = 10, page: number = 1) {
     const data = await response.json();
 
     return data;
-  } catch (error) {
+  } catch {
     // eslint-disable-next-line no-console
-    console.error(error);
+    console.error('[earthquakes] request failed');
     return {};
   }
 }
@@ -27,7 +27,7 @@ export async function getStatistics(
     const params = new URLSearchParams({ startDate, endDate });
     const url = `${BASE_URL}/api/earthquakes/statistics`
       + `?key=${process.env.SELF_SECRET}&${params}`;
-    const response = await fetch(url);
+    const response = await fetch(url, { next: { revalidate: 60 } });
 
     if (!response.ok) {
       // eslint-disable-next-line no-console
@@ -37,9 +37,9 @@ export async function getStatistics(
 
     const data = await response.json();
     return data;
-  } catch (error) {
+  } catch {
     // eslint-disable-next-line no-console
-    console.error('[getStatistics] Error:', error);
+    console.error('[getStatistics] request failed');
     return {};
   }
 }
@@ -53,9 +53,9 @@ export async function getEarthquakeDetail(id: string) {
     const data = await response.json();
 
     return data;
-  } catch (error) {
+  } catch {
     // eslint-disable-next-line no-console
-    console.error(error);
+    console.error('[earthquakes] request failed');
     return {};
   }
 }
@@ -93,13 +93,14 @@ export async function getReportLocations(
   try {
     const response = await fetch(
       `${BASE_URL}/api/earthquakes/report-locations?key=${process.env.SELF_SECRET}&token=${earthquakeToken}`,
+      { next: { revalidate: 60 } },
     );
     const json = await response.json();
 
     return json?.data ?? null;
-  } catch (error) {
+  } catch {
     // eslint-disable-next-line no-console
-    console.error('[getReportLocations] Error:', error);
+    console.error('[getReportLocations] request failed');
     return null;
   }
 }
@@ -172,13 +173,14 @@ export async function getReportStats(
   try {
     const response = await fetch(
       `${BASE_URL}/api/earthquakes/report-stats?key=${process.env.SELF_SECRET}&token=${earthquakeToken}`,
+      { next: { revalidate: 60 } },
     );
     const json = await response.json();
 
     return json?.data ?? null;
-  } catch (error) {
+  } catch {
     // eslint-disable-next-line no-console
-    console.error('[getReportStats] Error:', error);
+    console.error('[getReportStats] request failed');
     return null;
   }
 }

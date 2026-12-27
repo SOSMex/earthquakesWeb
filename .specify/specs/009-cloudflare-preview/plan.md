@@ -1,0 +1,3 @@
+# Plan
+Read docs/adr/001 through 004 for review, download, telemetry and promo contracts, docs/rfc/001 for the interactive map and .specify/specs/001 for family links. No new product behavior.
+Separate minimum compatible Next upgrade from adapter configuration. Use npm per Web quality CI. Exercise npm run lint, typecheck, build, all five contracts and compare HTTP output from next start and local workerd with deterministic fixtures. Inspect links, privacy, SSR, ISR, redirects, cards, asset headers, browser navigation and controlled concurrency. Require physical mobile acceptance, staging telemetry, quota and rollback review before any cutover.
