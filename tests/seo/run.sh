@@ -20,3 +20,4 @@ for _ in {1..30}; do
   sleep 1
 done
 node tests/seo/http.mjs
+python3 tests/sitemap/check.py

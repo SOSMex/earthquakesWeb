@@ -1,3 +1,4 @@
+import { serveCatalog } from '../sitemap/origin.mjs';
 import http from 'node:http';
 const rows = ['a','b'].map((token,i)=>({
   token,magnitud:4,laltitud:'16.4',longitud:'-99.7',
@@ -5,6 +6,7 @@ const rows = ['a','b'].map((token,i)=>({
 }));
 http.createServer((req,res)=>{
   const u=new URL(req.url,'http://localhost');
+  if (serveCatalog(req, res, u)) return;
   let data=null;
   if(u.pathname.endsWith('/latest'))data=rows;
   if(u.pathname.endsWith('/detail'))data=rows.find(q=>q.token===u.searchParams.get('id'))??null;

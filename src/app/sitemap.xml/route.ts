@@ -1,19 +1,17 @@
 import { MetadataRoute } from 'next';
-import { loadRecentEarthquakes } from '@/lib/earthquake-page';
 import { getCanonicalSiteUrl } from '@/lib/seo';
+import { readSitemapCatalog, type Observation } from './catalog';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 const ABOUT_LASTMOD = '2026-03-11T06:29:52.000Z';
 const LEGAL_LASTMOD = '2023-12-13T04:36:28.000Z';
 const ALERTA_LASTMOD = '2026-10-21T06:00:00.000Z';
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+function sitemap(earthquakes: Observation[]): MetadataRoute.Sitemap {
   const baseUrl = getCanonicalSiteUrl();
-  const earthquakes = await loadRecentEarthquakes(50);
   const newestQuake = earthquakes
     .map((earthquake) => earthquake.isoDate)
-    .filter(Boolean)
     .sort()
     .at(-1);
   const quakeLastmod = newestQuake ? new Date(newestQuake) : new Date(ALERTA_LASTMOD);
@@ -68,11 +66,53 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .forEach((earthquake) => {
       pages.push({
         url: `${baseUrl}/sismos/${earthquake.id}`,
-        lastModified: earthquake.isoDate ? new Date(earthquake.isoDate) : quakeLastmod,
+        lastModified: new Date(earthquake.isoDate),
         changeFrequency: 'weekly',
         priority: 0.8,
       });
     });
 
   return pages;
+}
+
+function renderXml(pages: MetadataRoute.Sitemap) {
+  const entries = pages.map((page) => {
+    const loc = page.url.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const date = page.lastModified;
+    return [
+      '<url>',
+      `<loc>${loc}</loc>`,
+      `<lastmod>${date instanceof Date ? date.toISOString() : date}</lastmod>`,
+      `<changefreq>${page.changeFrequency}</changefreq>`,
+      `<priority>${page.priority}</priority>`,
+      '</url>',
+    ].join('\n');
+  });
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...entries,
+    '</urlset>',
+    '',
+  ].join('\n');
+}
+
+export async function GET() {
+  const catalog = await readSitemapCatalog();
+  if (!catalog.ok) {
+    return new Response('Mapa del sitio temporalmente no disponible.', {
+      status: 503,
+      headers: {
+        'Cache-Control': 'private, no-store',
+        'Retry-After': catalog.retry,
+        'Content-Type': 'text/plain; charset=utf-8',
+      },
+    });
+  }
+  return new Response(renderXml(sitemap(catalog.rows)), {
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=0, s-maxage=60',
+    },
+  });
 }
