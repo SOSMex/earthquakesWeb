@@ -28,6 +28,7 @@ const origin = http.createServer((req, res) => {
     res.statusCode = status;
     res.end(JSON.stringify(data));
   }
+  if (mode.startsWith('mixed') && !list) return reply(404, { message: 'Earthquake not found' });
   if (mode === 'timeout') {
     const timer = setTimeout(() => res.destroy(), 5000);
     res.on('close', () => clearTimeout(timer));
@@ -46,10 +47,19 @@ const origin = http.createServer((req, res) => {
     return reply(404, { message: 'No earthquakes found for the specified page' });
   }
   res.setHeader('ETag', 'W/"origin-only"');
-  return reply(200, list ? {
-    earthquakes: [row],
-    pagination: { page: 1, limit: 25, totalPages: 2, hasNext: true, total: 26 },
-  } : row);
+  if (!list) return reply(200, row);
+  const [limit, page] = req.url.split('/').slice(-2).map(Number);
+  const pagination = { page, limit, totalPages: 2, hasNext: page < 2, total: limit + 1 };
+  const other = { ...row, token: 'demo-2', detalles: '2 km de Otra, GRO' };
+  let earthquakes = page === 1 ? [row] : [other];
+  if (mode === 'mixedDate') earthquakes = [other, { ...row, fecha: 'invalid' }];
+  if (mode === 'mixedCoords') earthquakes = [other, { ...row, laltitud: 'bad' }];
+  if (mode === 'wrongPage') Object.assign(pagination, { page: 2, hasNext: false });
+  if (mode === 'missingNext') delete pagination.hasNext;
+  if (mode === 'inconsistentNext') pagination.hasNext = false;
+  if (mode === 'stringNext') pagination.hasNext = 'true';
+  if (mode === 'uiFailure' && page === 2) return reply(503, { error: 'catalog_unavailable' });
+  return reply(200, { earthquakes, pagination });
 });
 
 async function listen(server) {
@@ -172,6 +182,35 @@ async function run() {
     }
   }
   if (!baseline) {
+    for (const scenario of ['mixedDate', 'mixedCoords', 'wrongPage', 'missingNext', 'inconsistentNext', 'stringNext']) {
+      mode = scenario;
+      const [status, retry] = await request('latest');
+      assert.equal(status, 503, scenario);
+      assert.equal(retry, '2');
+      await assert.rejects(list(), /catalog_unavailable/);
+      if (scenario.startsWith('mixed')) {
+        const before = calls.length;
+        await assert.rejects(detail(), /catalog_unavailable/);
+        assert.deepEqual(calls.slice(before), ['detail', 'latest']);
+      }
+      console.log('PASS', scenario);
+    }
+    // Exercise the loader independently of the new proxy during a mixed-version rollout.
+    const fetchLoopback = global.fetch;
+    mode = 'mixedDate';
+    try {
+      global.fetch = (url, init) => {
+        if (new URL(url).pathname !== '/api/earthquakes/latest') return fetchLoopback(url, init);
+        return Promise.resolve(Response.json({
+          data: [{ ...row, token: 'demo-2' }, { ...row, fecha: 'invalid' }],
+          pagination: { current: 1, next: null, total: 1 },
+        }));
+      };
+      await assert.rejects(detail(), /catalog_unavailable/);
+      console.log('PASS loader rejects a partial fallback from an older proxy');
+    } finally {
+      global.fetch = fetchLoopback;
+    }
     mode = 'beyond';
     assert.equal((await request('latest'))[0], 404);
     mode = 'fallback';
@@ -181,6 +220,9 @@ async function run() {
       for (const name of names) assert.equal((await request(name))[0], 503);
       await assert.rejects(detail(), /catalog_unavailable/);
     }
+  }
+  if (!baseline && process.argv.includes('--browser')) {
+    await require('./pagination.cjs')(base, nextMode => { mode = nextMode; });
   }
   console.log('PASS', baseline ? 'baseline reproduction' : 'candidate contract', 'origin calls', calls.length);
 }

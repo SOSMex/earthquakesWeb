@@ -7,9 +7,10 @@ import {
 
 export async function loadRecentEarthquakes(limit = 25): Promise<EarthquakeProps[]> {
   const response = await getEarthquakesData(limit, 1);
-  const rows: Record<string, unknown>[] = Array.isArray(response?.data) ? response.data : [];
+  const rows = response?.data;
+  if (!Array.isArray(rows)) throw new Error('catalog_unavailable');
   const parsed = parseEarthquakes(rows);
-  if (rows.length && !parsed.length) throw new Error('catalog_unavailable');
+  if (rows.length !== parsed.length) throw new Error('catalog_unavailable');
   return parsed;
 }
 

@@ -11,5 +11,5 @@ export async function GET(request: Request) {
   if (!earthquakeId || earthquakeId === '.' || earthquakeId === '..' || earthquakeId.includes('/')) {
     return invalidCatalogRequest();
   }
-  return readCatalog('detail', encodeURIComponent(earthquakeId));
+  return readCatalog({ kind: 'detail', id: earthquakeId });
 }

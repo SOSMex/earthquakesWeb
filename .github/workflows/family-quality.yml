@@ -37,3 +37,26 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+
+  catalog-contract:
+    # The loopback loader needs Node 24. Keep the app install on npm 10.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test catalog responses and page recovery on loopback
+        run: |
+          npm install --prefix "$RUNNER_TEMP/catalog" --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/catalog/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          node tests/catalog/loopback.cjs --browser

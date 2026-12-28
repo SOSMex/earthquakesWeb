@@ -23,8 +23,12 @@ async function fetchCatalog(kind: 'latest' | 'detail', fields: Record<string, st
     }
     if (response.status === 200) {
       const body = await response.json();
+      const p = body?.pagination;
       if (kind === 'latest' && Array.isArray(body?.data) && body.data.length
-        && Number.isInteger(body?.pagination?.current)) return body;
+        && p?.current === Number(fields.page) && Number.isSafeInteger(p.total)
+        && p.total >= p.current && p.next === (p.current < p.total ? p.current + 1 : null)) {
+        return body;
+      }
       if (kind === 'detail' && body?.data && typeof body.data === 'object') return body;
     }
   } catch {

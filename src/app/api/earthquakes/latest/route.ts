@@ -11,5 +11,5 @@ export async function GET(request: Request) {
 
   if (!/^\d+$/.test(limit) || !/^\d+$/.test(page) || Number(limit) < 1 || Number(limit) > 100
     || Number(page) < 1 || Number(page) > 2147483647) return invalidCatalogRequest();
-  return readCatalog('latest', `${Number(limit)}/${Number(page)}`);
+  return readCatalog({ kind: 'latest', limit: Number(limit), page: Number(page) });
 }

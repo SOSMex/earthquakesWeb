@@ -15,7 +15,13 @@ export function invalidCatalogRequest() {
   return Response.json({ error: 'invalid_request' }, { status: 400, headers: privateHeaders });
 }
 
-export async function readCatalog(kind: 'latest' | 'detail', suffix: string) {
+type CatalogRequest =
+  | { kind: 'latest'; limit: number; page: number }
+  | { kind: 'detail'; id: string };
+
+export async function readCatalog(request: CatalogRequest) {
+  const { kind } = request;
+  const suffix = kind === 'latest' ? `${request.limit}/${request.page}` : encodeURIComponent(request.id);
   const base = process.env.DATA_API_URL;
   const key = process.env.DATA_API_KEY;
   if (!base || !key) return unavailable();
@@ -43,9 +49,14 @@ export async function readCatalog(kind: 'latest' | 'detail', suffix: string) {
       return Response.json({ data: body }, { headers: privateHeaders });
     }
     const { earthquakes: rows, pagination: p } = body;
-    if (!Array.isArray(rows) || !rows.length || !parseEarthquakes(rows).length
-      || !Number.isInteger(p?.page) || p.page < 1
-      || !Number.isInteger(p.totalPages) || p.totalPages < p.page) return unavailable();
+    // A single discarded row might be the requested detail in the fallback list.
+    if (!Array.isArray(rows) || !rows.length || rows.length > request.limit
+      || parseEarthquakes(rows).length !== rows.length
+      || p?.page !== request.page
+      || !Number.isSafeInteger(p.totalPages) || p.totalPages < p.page
+      || p.hasNext !== (p.page < p.totalPages)
+      || (p.limit !== undefined && p.limit !== request.limit)
+      || (p.hasPrevious !== undefined && p.hasPrevious !== (p.page > 1))) return unavailable();
     return Response.json({
       data: rows,
       pagination: {
