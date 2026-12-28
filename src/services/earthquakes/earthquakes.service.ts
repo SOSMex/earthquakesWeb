@@ -1,22 +1,40 @@
 'use server';
 
+import { unstable_noStore as noStore } from 'next/cache';
 import { BASE_URL } from '@/config';
 import { decodePublicEvent, isPublicEventId } from '@/lib/family-links';
 
-export async function getEarthquakesData(limit: number = 10, page: number = 1) {
+async function fetchCatalog(kind: 'latest' | 'detail', fields: Record<string, string>) {
+  // Let Next exit static generation before the transport error boundary.
+  noStore();
   try {
-    const response = await fetch(
-      `${BASE_URL}/api/earthquakes/latest?key=${process.env.SELF_SECRET}&limit=${limit}&page=${page}`,
-      { next: { revalidate: 60 } },
-    );
-    const data = await response.json();
-
-    return data;
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.error(error);
-    return {};
+    const query = new URLSearchParams({ ...fields, key: process.env.SELF_SECRET ?? '' });
+    const response = await fetch(`${BASE_URL}/api/earthquakes/${kind}?${query}`, {
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(4000),
+    });
+    if (response.status === 404) {
+      const body = await response.json();
+      if (body?.error === 'catalog_not_found') {
+        if (kind === 'detail') return { data: null };
+        return { data: [], pagination: { current: Number(fields.page), next: null, total: 0 } };
+      }
+    }
+    if (response.status === 200) {
+      const body = await response.json();
+      if (kind === 'latest' && Array.isArray(body?.data) && body.data.length
+        && Number.isInteger(body?.pagination?.current)) return body;
+      if (kind === 'detail' && body?.data && typeof body.data === 'object') return body;
+    }
+  } catch {
+    // The internal URL contains the guard key. Report only the generic failure below.
   }
+  throw new Error('catalog_unavailable');
+}
+
+export async function getEarthquakesData(limit: number = 10, page: number = 1) {
+  return fetchCatalog('latest', { limit: String(limit), page: String(page) });
 }
 
 export async function getStatistics(
@@ -45,19 +63,7 @@ export async function getStatistics(
 }
 
 export async function getEarthquakeDetail(id: string) {
-  try {
-    const response = await fetch(
-      `${BASE_URL}/api/earthquakes/detail?key=${process.env.SELF_SECRET}&id=${id}`,
-      { next: { revalidate: 60 } },
-    );
-    const data = await response.json();
-
-    return data;
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.error(error);
-    return {};
-  }
+  return fetchCatalog('detail', { id });
 }
 
 export interface ReportStats {
