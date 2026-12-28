@@ -1,0 +1,3 @@
+- [x] Validate catalog and pagination before rendering XML.
+- [x] Exercise successful, empty, malformed and failed responses in the SEO job.
+- [x] Verify existing HTML metadata, lint, types and link contracts.
