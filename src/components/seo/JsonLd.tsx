@@ -1,5 +1,5 @@
 import { EarthquakeProps } from '@/components/widgets';
-import { ReportStats } from '@/services';
+import { quakePageData } from '@/lib/quake-metadata';
 import { getCanonicalSiteUrl } from '@/lib/seo';
 
 interface JsonLdProps {
@@ -11,7 +11,7 @@ function JsonLd({ data }: JsonLdProps) {
     <script
       type="application/ld+json"
       // eslint-disable-next-line react/no-danger
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }}
     />
   );
 }
@@ -87,95 +87,10 @@ export function BreadcrumbJsonLd({ items }: BreadcrumbJsonLdProps) {
   return <JsonLd data={data} />;
 }
 
-interface EarthquakeEventJsonLdProps {
-  earthquake: EarthquakeProps;
-  url: string;
-  reportStats?: ReportStats | null;
-}
-
-export function EarthquakeEventJsonLd({
-  earthquake, url, reportStats,
-}: EarthquakeEventJsonLdProps) {
-  const siteUrl = getCanonicalSiteUrl();
-  const pageId = url.split('/').pop() || '';
-
-  const additionalProperties: Record<string, unknown>[] = [
-    {
-      '@type': 'PropertyValue',
-      name: 'Magnitud',
-      value: earthquake.magnitude,
-    },
-  ];
-
-  if (earthquake.depth) {
-    additionalProperties.push({
-      '@type': 'PropertyValue',
-      name: 'Profundidad',
-      value: earthquake.depth,
-    });
-  }
-
-  if (reportStats && reportStats.totalReports > 0) {
-    additionalProperties.push(
-      {
-        '@type': 'PropertyValue',
-        name: 'Reportes comunitarios',
-        value: reportStats.totalReports,
-      },
-      {
-        '@type': 'PropertyValue',
-        name: 'Intensidad leve',
-        value: reportStats.intensityBreakdown.leve,
-      },
-      {
-        '@type': 'PropertyValue',
-        name: 'Intensidad moderada',
-        value: reportStats.intensityBreakdown.moderado,
-      },
-      {
-        '@type': 'PropertyValue',
-        name: 'Intensidad fuerte',
-        value: reportStats.intensityBreakdown.fuerte,
-      },
-    );
-  }
-
-  const data: Record<string, unknown> = {
-    '@context': 'https://schema.org',
-    '@type': 'Event',
-    name: `Sismo de magnitud ${earthquake.magnitude} en ${earthquake.state || 'México'}`,
-    description: earthquake.details || `Sismo registrado con magnitud ${earthquake.magnitude}`,
-    startDate: earthquake.isoDate,
-    eventStatus: 'https://schema.org/EventScheduled',
-    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-    location: {
-      '@type': 'Place',
-      name: earthquake.town
-        ? `${earthquake.town}, ${earthquake.state}`
-        : earthquake.state || 'México',
-      geo: {
-        '@type': 'GeoCoordinates',
-        latitude: earthquake.lat,
-        longitude: earthquake.lng,
-      },
-      address: {
-        '@type': 'PostalAddress',
-        addressRegion: earthquake.state,
-        addressCountry: 'MX',
-      },
-    },
-    organizer: {
-      '@type': 'Organization',
-      name: 'Servicio Sismológico Nacional',
-      url: 'https://www.ssn.unam.mx/',
-    },
-    url,
-    isAccessibleForFree: true,
-    additionalProperty: additionalProperties,
-    image: `${siteUrl}/api/og/earthquake/${pageId}`,
-  };
-
-  return <JsonLd data={data} />;
+export function EarthquakePageJsonLd({
+  earthquake, url,
+}: { earthquake: EarthquakeProps; url: string }) {
+  return <JsonLd data={quakePageData(earthquake, url)} />;
 }
 
 const softwareAppReviews = [

@@ -2,7 +2,7 @@ export {
   WebSiteJsonLd,
   OrganizationJsonLd,
   BreadcrumbJsonLd,
-  EarthquakeEventJsonLd,
+  EarthquakePageJsonLd,
   EarthquakesListJsonLd,
   SoftwareAppJsonLd,
   FAQPageJsonLd,

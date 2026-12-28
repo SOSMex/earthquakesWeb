@@ -1,0 +1,2 @@
+- [x] Verify CDMX rollover and structured data.
+- [x] Verify HTTP and contracts.

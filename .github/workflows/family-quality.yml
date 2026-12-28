@@ -29,6 +29,8 @@ jobs:
           node-version: '20'
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: SEO metadata and CDMX rollover in three time zones
+        run: bash tests/seo/verify.sh --helpers-only
       - run: npm run test:family
       - run: npm run test:review
       - run: npm run test:analytics
@@ -37,3 +39,19 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+
+  seo-ssr:
+    # Keep fixture data and generated pages isolated from the regular build.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build and check SSR with loopback fixtures
+        run: bash tests/seo/run.sh
