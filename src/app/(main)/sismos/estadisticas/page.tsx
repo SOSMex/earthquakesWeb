@@ -17,7 +17,7 @@ export const revalidate = 60;
 
 export const metadata = pageMetadata({
   title: 'Estadísticas de sismos',
-  description: 'Estadísticas de sismos en México: totales, magnitud y estados con más actividad en los últimos 30 días.',
+  description: 'Sismos en México durante los 30 días previos al corte de las 00:00 (CDMX). Consulta totales, magnitudes y estados con más actividad.',
   path: '/sismos/estadisticas',
 });
 
@@ -85,9 +85,7 @@ function MagnitudeBar({ range, count, max }: MagnitudeBarProps) {
 }
 
 export default async function StatisticsPage() {
-  const {
-    start, end, startFormatted, endFormatted,
-  } = statisticsPeriod();
+  const { start, end, label } = statisticsPeriod();
   const response = await getStatistics(start, end);
   const stats = response?.data;
   const insights = stats?.insights || [];
@@ -112,7 +110,7 @@ export default async function StatisticsPage() {
             <h1 className="text-2xl font-bold md:text-4xl">Estadísticas Sísmicas de México</h1>
             <p className="mt-2 flex items-center justify-center gap-2 text-sm text-white/70 md:text-base">
               <Calendar className="size-4" />
-              {`${startFormatted} — ${endFormatted}`}
+              {label}
             </p>
           </div>
         </section>

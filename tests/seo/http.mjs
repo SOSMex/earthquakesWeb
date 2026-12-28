@@ -16,6 +16,9 @@ for(const [i,id] of ['a','b'].entries()) {
   assert.doesNotMatch(html,/EventScheduled|fixture-only/);
 }
 const today=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'short',year:'numeric'}).format(new Date());
-assert((await read('/sismos/estadisticas')).includes(today));
+const statistics = await read('/sismos/estadisticas');
+assert(statistics.includes('00:00 — '+today+' 00:00 (CDMX)'));
+assert(statistics.includes('Total de sismos'));
+assert(!statistics.includes('No se pudieron cargar las estadísticas'));
 assert((await read('/')).includes('CollectionPage'));
 console.log('PASS SSR titles, canonicals, JSON-LD, statistics and home');

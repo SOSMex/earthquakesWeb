@@ -45,10 +45,12 @@ export function statisticsPeriod(now = new Date()) {
   const end = mexicoCityDateKey(now);
   const startDay = new Date(`${end}T12:00:00Z`);
   startDay.setUTCDate(startDay.getUTCDate() - 30);
+  // The API includes the end date at midnight, not the rest of that day.
+  const first = formatDateInMexicoCity(startDay, { day: 'numeric', month: 'short', year: 'numeric' });
+  const last = formatDateInMexicoCity(now, { day: 'numeric', month: 'short', year: 'numeric' });
   return {
     start: mexicoCityDateKey(startDay),
     end,
-    startFormatted: formatDateInMexicoCity(startDay, { day: 'numeric', month: 'short' }),
-    endFormatted: formatDateInMexicoCity(now, { day: 'numeric', month: 'short', year: 'numeric' }),
+    label: `${first} 00:00 — ${last} 00:00 (CDMX)`,
   };
 }
