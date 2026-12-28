@@ -10,6 +10,7 @@ import {
 import { BreadcrumbJsonLd } from '@/components/seo';
 import { DownloadSection, SeeMoreSection } from '@/components/sections';
 import { getCanonicalSiteUrl, pageMetadata } from '@/lib/seo';
+import { statisticsPeriod } from '@/lib/quake-metadata';
 import { getStatistics } from '@/services';
 
 export const revalidate = 60;
@@ -19,10 +20,6 @@ export const metadata = pageMetadata({
   description: 'Estadísticas de sismos en México: totales, magnitud y estados con más actividad en los últimos 30 días.',
   path: '/sismos/estadisticas',
 });
-
-function formatDate(date: Date): string {
-  return date.toISOString().split('T')[0];
-}
 
 type StatCardProps = {
   label: string;
@@ -88,11 +85,10 @@ function MagnitudeBar({ range, count, max }: MagnitudeBarProps) {
 }
 
 export default async function StatisticsPage() {
-  const now = new Date();
-  const thirtyDaysAgo = new Date(now);
-  thirtyDaysAgo.setDate(now.getDate() - 30);
-
-  const response = await getStatistics(formatDate(thirtyDaysAgo), formatDate(now));
+  const {
+    start, end, startFormatted, endFormatted,
+  } = statisticsPeriod();
+  const response = await getStatistics(start, end);
   const stats = response?.data;
   const insights = stats?.insights || [];
 
@@ -105,9 +101,6 @@ export default async function StatisticsPage() {
 
   const magnitudeDistribution = stats?.magnitudeDistribution || {};
   const maxDistValue = Math.max(...Object.values(magnitudeDistribution).map(Number), 1);
-
-  const startFormatted = thirtyDaysAgo.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
-  const endFormatted = now.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
     <>

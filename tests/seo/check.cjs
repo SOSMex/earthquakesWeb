@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict');
+const { quakeTitle, quakePageData, statisticsPeriod } = require('../../.tmp/seo/lib/quake-metadata.js');
+const q = {magnitude:4,town:'Simulado',state:'GRO',isoDate:'2027-01-01T05:59:00Z',lat:16,lng:-99};
+assert( quakeTitle(q).includes('31/12/2026 23:59') );
+assert( quakeTitle({...q,isoDate:'2027-01-01T06:00:00Z'}).includes('01/01/2027 00:00') );
+assert( quakeTitle({...q,town:'a'.repeat(100)}).length<=48 );
+const period=statisticsPeriod(new Date(q.isoDate));
+assert.equal(period.end,'2026-12-31');
+assert.equal(period.start,'2026-12-01');
+assert.equal(statisticsPeriod(new Date('2027-01-01T06:00:00Z')).end,'2027-01-01');
+const schema=quakePageData(q,'https://example.invalid/sismos/a');
+assert.equal(schema.temporalCoverage,q.isoDate);
+assert.equal(schema.citation,'https://www.ssn.unam.mx/');
+assert.doesNotMatch(JSON.stringify(schema),/EventScheduled|organizer|AttendanceMode|offers/);
+console.log('PASS metadata and CDMX rollover',process.env.TZ);

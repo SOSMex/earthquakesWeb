@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { quakeTitle } from '@/lib/quake-metadata';
 import { notFound } from 'next/navigation';
 import {
   CommunityReportsSection,
@@ -9,7 +10,7 @@ import {
   SeeMoreSection,
 } from '@/components/sections';
 import { StickyDownloadBar } from '@/components/widgets';
-import { BreadcrumbJsonLd, EarthquakeEventJsonLd } from '@/components/seo';
+import { BreadcrumbJsonLd, EarthquakePageJsonLd } from '@/components/seo';
 import { loadEarthquakeByPublicId, loadRecentEarthquakes } from '@/lib/earthquake-page';
 import { notifyIndexNow } from '@/lib/indexnow';
 import { pickRecentEarthquakes } from '@/lib/related-earthquakes';
@@ -29,13 +30,6 @@ function placeName(town?: string, state?: string | String): string {
   return stateName || townName || 'México';
 }
 
-function quakeTitle(magnitude: number, place: string): string {
-  const titled = `Sismo M${magnitude.toFixed(1)} en ${place}`;
-  if (titled.length <= 48) return titled;
-  const short = `Sismo M${magnitude.toFixed(1)} en México`;
-  return short.length <= 48 ? short : 'Sismo en México';
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const earthquake = await loadEarthquakeByPublicId(id);
@@ -49,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const place = placeName(earthquake.town, earthquake.state);
-  const title = quakeTitle(earthquake.magnitude, place);
+  const title = quakeTitle(earthquake);
   const description = fitDescription(
     `Sismo de magnitud ${earthquake.magnitude.toFixed(1)} en ${place} el ${earthquake.date} a las ${earthquake.time}. Fuente: Servicio Sismológico Nacional.`,
   );
@@ -91,7 +85,7 @@ export default async function EarthquakePage({ params }: Props) {
           { name: `M${earthquake.magnitude.toFixed(1)}`, url: pageUrl },
         ]}
       />
-      <EarthquakeEventJsonLd earthquake={earthquake} url={pageUrl} reportStats={reportStats} />
+      <EarthquakePageJsonLd earthquake={earthquake} url={pageUrl} />
       <main>
         <EarthquakeHeroSection earthquake={earthquake} />
         <section className="container mx-auto max-w-3xl px-4 py-6 text-center">
