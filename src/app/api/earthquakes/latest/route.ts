@@ -1,10 +1,7 @@
 import { apiGuard, isValidSecret } from '@/utils';
-
-const DATA_API_KEY = process.env.DATA_API_KEY!;
+import { invalidCatalogRequest, readCatalog } from '@/lib/catalog-adapter';
 
 export async function GET(request: Request) {
-  const apiUrl = process.env.DATA_API_URL!;
-
   const { searchParams } = new URL(request.url);
   const limit = searchParams.get('limit') || '10';
   const secret = searchParams.get('key') || '';
@@ -12,21 +9,7 @@ export async function GET(request: Request) {
 
   if (!secret || !isValidSecret(secret)) return apiGuard();
 
-  const res = await fetch(`${apiUrl}/api/sismos/info/latest/${limit}/${page}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      'X-ApiKey': DATA_API_KEY,
-    },
-  });
-
-  const earthquakes = await res.json();
-
-  return Response.json({
-    data: earthquakes.earthquakes,
-    pagination: {
-      current: earthquakes.pagination.page,
-      next: earthquakes.pagination.hasNext ? earthquakes.pagination.page + 1 : null,
-      total: earthquakes.pagination.totalPages,
-    },
-  });
+  if (!/^\d+$/.test(limit) || !/^\d+$/.test(page) || Number(limit) < 1 || Number(limit) > 100
+    || Number(page) < 1 || Number(page) > 2147483647) return invalidCatalogRequest();
+  return readCatalog({ kind: 'latest', limit: Number(limit), page: Number(page) });
 }

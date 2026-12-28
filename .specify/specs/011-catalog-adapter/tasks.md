@@ -1,0 +1,4 @@
+- [x] Keep success payloads and distinguish confirmed absence from unavailable data.
+- [x] Test the guarded endpoints, fallback, deadlines and recovery over loopback.
+- [x] Run types, lint and existing contract suites.
+- [ ] Verify public HTML status, caching and origin capacity before release.
