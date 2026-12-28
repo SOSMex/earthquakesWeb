@@ -22,8 +22,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function JoinPage({ params }: { params: { code: string } }) {
-  const { code } = params;
+export default async function JoinPage({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params;
   const validation = await validateCircleInvitation(code);
   return <JoinCircleLanding code={code} validation={validation} />;
 }

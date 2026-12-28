@@ -1,0 +1,24 @@
+{
+  "name": "sismos-mx-local-only",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "assets": { "directory": "../../.open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "sismos-mx-local-only" }],
+  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "sismos-mx-local-only-isr" }],
+  "durable_objects": { "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
+  "images": { "binding": "IMAGES" },
+  "vars": {
+    "API_URL": "http://127.0.0.1:46125",
+    "DATA_API_URL": "http://127.0.0.1:46123",
+    "MONITOR_ALERTS_URL": "http://127.0.0.1:46123",
+    "PROMO_MODE": "demo",
+    "SELF_SECRET": "fixture-only",
+    "DATA_API_KEY": "fixture-only",
+    "MONITOR_ALERTS_API_KEY": "fixture-only"
+  }
+}
