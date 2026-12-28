@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { EarthquakesTable, EarthquakeProps, columns } from '@/components/widgets';
 import { getEarthquakesData, parseEarthquakes } from '@/services';
@@ -20,6 +20,7 @@ export function PaginatedEarthquakesTable({
 }) {
   const { earthquakes, setEarthquakes, setSelected } = useEarthquakesData();
   const [page, setPage] = useState(1);
+  const statusRef = useRef<HTMLParagraphElement>(null);
 
   // Keep the label paired with the rows in the shared table/map provider.
   const [shown, setShown] = useState<{ current: number; total?: number }>({ current: 1 });
@@ -35,6 +36,11 @@ export function PaginatedEarthquakesTable({
   const changing = isFetching || isPlaceholderData || shown.current !== page;
   const blocked = isError || changing;
   const pageLabel = shown.total ? `Página ${shown.current} de ${shown.total}` : `Página ${shown.current}`;
+
+  const returnToShownPage = () => {
+    setPage(shown.current);
+    statusRef.current?.focus();
+  };
 
   const handlePrevious = () => {
     if (page === 1) return;
@@ -76,6 +82,11 @@ export function PaginatedEarthquakesTable({
           <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
             Reintentar
           </Button>
+          {page !== shown.current && (
+            <Button type="button" variant="ghost" onClick={returnToShownPage}>
+              Volver a la página mostrada
+            </Button>
+          )}
         </div>
       )}
       <section className="mx-auto mt-12 flex w-full max-w-7xl items-center justify-center gap-2 pb-12">
@@ -83,7 +94,7 @@ export function PaginatedEarthquakesTable({
           <ChevronLeft size={24} />
         </Button>
 
-        <p className="font-semibold" role="status">
+        <p ref={statusRef} tabIndex={-1} className="font-semibold" role="status">
           {shown.total === 0 ? 'Sin resultados' : pageLabel}
           {!isError && changing && ` · Cargando página ${page}…`}
         </p>
