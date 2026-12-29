@@ -1,0 +1,3 @@
+- [x] Validate public observations and source age, cache successes only and bound failures.
+- [x] Render accessible read-only views, mapping and metadata.
+- [x] Check responses and mobile and desktop navigation on a public payload.
