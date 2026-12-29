@@ -3,7 +3,7 @@ import { ImageResponse } from 'next/og';
 import { isPublicEventId } from '@/lib/family-links';
 import { formatDateTimeInMexicoCity } from '@/utils/dateTime.utility';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 
 const MONITOR_ALERTS_URL = process.env.MONITOR_ALERTS_URL!;
 const MONITOR_ALERTS_API_KEY = process.env.MONITOR_ALERTS_API_KEY!;
@@ -38,6 +38,7 @@ function fallbackImage() {
 }
 
 async function fetchMapBase64(lat: number, lng: number): Promise<string | null> {
+  if (!MAPBOX_ACCESS_TOKEN) return null;
   const mapUrl = `https://api.mapbox.com/styles/v1/mapbox/dark-v11/static/pin-l+ef4444(${lng},${lat})/${lng},${lat},6,0/1200x240@2x?access_token=${MAPBOX_ACCESS_TOKEN}&logo=false&attribution=false`;
   try {
     const res = await fetch(mapUrl);

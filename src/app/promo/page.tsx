@@ -29,12 +29,15 @@ export const metadata: Metadata = {
 type Search = Record<string, string | string[] | undefined>;
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-export default function PromoPage({ searchParams }: { searchParams: Search }) {
+export default async function PromoPage({ searchParams: query }: {
+  searchParams: Promise<Search>
+}) {
+  const searchParams = await query;
   const config = promoConfig();
   if (config.mode === 'off') notFound();
 
   const requested = first(searchParams.platform);
-  const detected = storePlatform(headers().get('user-agent') || '');
+  const detected = storePlatform((await headers()).get('user-agent') || '');
   // The query and the user agent are only a suggestion; the visitor can switch store.
   let suggested: PromoStore | null = null;
   if (isPromoStore(requested)) suggested = requested;

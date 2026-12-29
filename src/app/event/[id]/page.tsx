@@ -6,10 +6,11 @@ import { FamilyLookupFailure } from '@/components/family/FamilyLookupFailure';
 import { EarthquakeStoryCard } from './EarthquakeStoryCard';
 
 export const dynamic = 'force-dynamic';
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const result = await getEarthquakeEventResult(params.id);
+  const { id } = await params;
+  const result = await getEarthquakeEventResult(id);
   if (result.status !== 'found') {
     return {
       title: result.status === 'error' ? 'Consulta de evento no disponible' : 'Evento no disponible',
@@ -23,17 +24,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     'Consulta la información disponible del evento en Sismos MX. Este enlace no publica estados personales.',
   );
   const site = getCanonicalSiteUrl();
-  const image = `${site}/api/og/event/${encodeURIComponent(params.id)}?v=family1`;
+  const image = `${site}/api/og/event/${encodeURIComponent(id)}?v=family1`;
   return {
     title,
     description,
-    alternates: { canonical: `/event/${encodeURIComponent(params.id)}` },
+    alternates: { canonical: `/event/${encodeURIComponent(id)}` },
     openGraph: {
       title: `${title} | Sismos MX`,
       description,
       type: 'article',
       siteName: 'Sismos MX',
-      url: `${site}/event/${encodeURIComponent(params.id)}`,
+      url: `${site}/event/${encodeURIComponent(id)}`,
       images: [{ url: image, width: 1200, height: 630, alt: title }],
     },
     twitter: { card: 'summary_large_image', title, description, images: [image] },
@@ -41,7 +42,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function EventPage({ params }: Props) {
-  const result = await getEarthquakeEventResult(params.id);
+  const { id } = await params;
+  const result = await getEarthquakeEventResult(id);
   if (result.status === 'notFound') notFound();
   if (result.status === 'error') return <FamilyLookupFailure />;
   return <EarthquakeStoryCard event={result.event} />;

@@ -1,6 +1,7 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element */
+import Link from 'next/link';
 import {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -419,7 +420,7 @@ export function PromoLanding({
         <div className={styles.pad}>
           <h1 className={styles.serifTitle}>¡Gracias por apoyar a Sismos MX!</h1>
           <p className={styles.lead}>Gracias por dejar este regalo para alguien más.</p>
-          <a className={styles.action} href="/">Volver a Sismos MX</a>
+          <Link prefetch={false} className={styles.action} href="/">Volver a Sismos MX</Link>
           <p className={styles.farewell}>{CAMPAIGN_COPY.farewell}</p>
         </div>
       </div>
@@ -584,7 +585,7 @@ export function PromoLanding({
             <h2 className={styles.title}>{closedCopy.title}</h2>
             <p className={styles.lead}>{closedCopy.text}</p>
             {telegramUrl && <a className={styles.action} href={telegramUrl} rel="noopener noreferrer">Ver canal de Telegram</a>}
-            <a className={styles.link} href="/">Volver a Sismos MX</a>
+            <Link prefetch={false} className={styles.link} href="/">Volver a Sismos MX</Link>
             <p className={styles.farewell}>{CAMPAIGN_COPY.farewell}</p>
             <p className={styles.note}>{CAMPAIGN_COPY.farewellSignature}</p>
           </section>
