@@ -1,11 +1,12 @@
 /* eslint-disable @next/next/no-img-element */
+import { currentCatalog } from '@/lib/worker-request';
 import { ImageResponse } from 'next/og';
 import {
   formatDateInMexicoCity,
   formatTimeInMexicoCity,
 } from '@/utils/dateTime.utility';
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 
 const DATA_API_URL = process.env.DATA_API_URL!;
 const DATA_API_KEY = process.env.DATA_API_KEY!;
@@ -50,13 +51,17 @@ export async function GET(
   } | null = null;
 
   try {
-    const res = await fetch(`${DATA_API_URL}/api/sismos/info/detail/${token}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        'X-ApiKey': DATA_API_KEY,
-      },
-    });
-    earthquake = await res.json();
+    const catalog = currentCatalog();
+    if (catalog) earthquake = (await catalog.detail(token)).data;
+    else {
+      const res = await fetch(`${DATA_API_URL}/api/sismos/info/detail/${token}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-ApiKey': DATA_API_KEY,
+        },
+      });
+      earthquake = await res.json();
+    }
   } catch {
     // Fall through to fallback
   }
@@ -100,10 +105,10 @@ export async function GET(
   const mapUrl = `https://api.mapbox.com/styles/v1/mapbox/dark-v11/static/pin-l+ef4444(${lng},${lat})/${lng},${lat},6,0/1200x400@2x?access_token=${MAPBOX_ACCESS_TOKEN}&logo=false&attribution=false`;
 
   // Satori cannot fetch external URLs in <img> — pre-fetch as base64 data URL
-  let mapSrc = mapUrl;
+  let mapSrc: string | null = null;
   try {
-    const mapRes = await fetch(mapUrl);
-    if (mapRes.ok) {
+    const mapRes = MAPBOX_ACCESS_TOKEN ? await fetch(mapUrl) : null;
+    if (mapRes?.ok) {
       const buffer = await mapRes.arrayBuffer();
       const base64 = Buffer.from(buffer).toString('base64');
       mapSrc = `data:image/png;base64,${base64}`;
@@ -124,13 +129,15 @@ export async function GET(
           fontFamily: 'sans-serif',
         }}
       >
-        <img
-          src={mapSrc}
-          width={1200}
-          height={400}
-          alt="map"
-          style={{ objectFit: 'cover' }}
-        />
+        {mapSrc && (
+          <img
+            src={mapSrc}
+            width={1200}
+            height={400}
+            alt="map"
+            style={{ objectFit: 'cover' }}
+          />
+        )}
 
         <div
           style={{

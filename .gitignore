@@ -38,3 +38,8 @@ next-env.d.ts
 
 # Focused family-link contract compilation
 /.tmp/
+
+# Local OpenNext build and emulated state
+/.open-next/
+.wrangler/
+.dev.vars*

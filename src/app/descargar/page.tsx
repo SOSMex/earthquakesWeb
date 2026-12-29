@@ -15,8 +15,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function DownloadPage({ searchParams }: { searchParams: DownloadQuery }) {
-  const links = downloadLinks(searchParams, process.env.APP_STORE_PROVIDER_TOKEN);
+export default async function DownloadPage({ searchParams }: {
+  searchParams: Promise<DownloadQuery>
+}) {
+  const links = downloadLinks(await searchParams, process.env.APP_STORE_PROVIDER_TOKEN);
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#171322] px-5 py-12 text-white">

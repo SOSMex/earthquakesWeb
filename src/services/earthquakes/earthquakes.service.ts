@@ -1,9 +1,13 @@
 'use server';
 
+import { requestCatalog } from '@/lib/worker-request';
 import { BASE_URL } from '@/config';
 import { decodePublicEvent, isPublicEventId } from '@/lib/family-links';
 
 export async function getEarthquakesData(limit: number = 10, page: number = 1) {
+  const catalog = await requestCatalog();
+  if (catalog) return catalog.latest(limit, page);
+  if (!BASE_URL) return {};
   try {
     const response = await fetch(
       `${BASE_URL}/api/earthquakes/latest?key=${process.env.SELF_SECRET}&limit=${limit}&page=${page}`,
@@ -12,9 +16,9 @@ export async function getEarthquakesData(limit: number = 10, page: number = 1) {
     const data = await response.json();
 
     return data;
-  } catch (error) {
+  } catch {
     // eslint-disable-next-line no-console
-    console.error(error);
+    console.error('[earthquakes] request failed');
     return {};
   }
 }
@@ -23,11 +27,14 @@ export async function getStatistics(
   startDate: string,
   endDate: string,
 ) {
+  const catalog = await requestCatalog();
+  if (catalog) return catalog.statistics(startDate, endDate);
+  if (!BASE_URL) return {};
   try {
     const params = new URLSearchParams({ startDate, endDate });
     const url = `${BASE_URL}/api/earthquakes/statistics`
       + `?key=${process.env.SELF_SECRET}&${params}`;
-    const response = await fetch(url);
+    const response = await fetch(url, { next: { revalidate: 60 } });
 
     if (!response.ok) {
       // eslint-disable-next-line no-console
@@ -37,14 +44,16 @@ export async function getStatistics(
 
     const data = await response.json();
     return data;
-  } catch (error) {
+  } catch {
     // eslint-disable-next-line no-console
-    console.error('[getStatistics] Error:', error);
+    console.error('[getStatistics] request failed');
     return {};
   }
 }
 
 export async function getEarthquakeDetail(id: string) {
+  const catalog = await requestCatalog();
+  if (catalog) return catalog.detail(id);
   try {
     const response = await fetch(
       `${BASE_URL}/api/earthquakes/detail?key=${process.env.SELF_SECRET}&id=${id}`,
@@ -53,9 +62,9 @@ export async function getEarthquakeDetail(id: string) {
     const data = await response.json();
 
     return data;
-  } catch (error) {
+  } catch {
     // eslint-disable-next-line no-console
-    console.error(error);
+    console.error('[earthquakes] request failed');
     return {};
   }
 }
@@ -90,16 +99,19 @@ export interface ReportLocationsResponse {
 export async function getReportLocations(
   earthquakeToken: string,
 ): Promise<ReportLocationsResponse | null> {
+  const catalog = await requestCatalog();
+  if (catalog) return catalog.report(earthquakeToken, true);
   try {
     const response = await fetch(
       `${BASE_URL}/api/earthquakes/report-locations?key=${process.env.SELF_SECRET}&token=${earthquakeToken}`,
+      { next: { revalidate: 60 } },
     );
     const json = await response.json();
 
     return json?.data ?? null;
-  } catch (error) {
+  } catch {
     // eslint-disable-next-line no-console
-    console.error('[getReportLocations] Error:', error);
+    console.error('[getReportLocations] request failed');
     return null;
   }
 }
@@ -143,9 +155,10 @@ export async function getEarthquakeEventResult(
   | { status: 'error' }
 > {
   if (!isPublicEventId(id)) return { status: 'notFound' };
+  const catalog = await requestCatalog();
   try {
     const query = new URLSearchParams({ key: process.env.SELF_SECRET ?? '', id });
-    const response = await fetch(
+    const response = catalog ? await catalog.event(id) : await fetch(
       `${BASE_URL}/api/earthquakes/event?${query}`,
       { cache: 'no-store', signal: AbortSignal.timeout(10000) },
     );
@@ -169,16 +182,19 @@ export async function getEarthquakeEvent(id: string): Promise<EarthquakeEventRes
 export async function getReportStats(
   earthquakeToken: string,
 ): Promise<ReportStats | null> {
+  const catalog = await requestCatalog();
+  if (catalog) return catalog.report(earthquakeToken, false);
   try {
     const response = await fetch(
       `${BASE_URL}/api/earthquakes/report-stats?key=${process.env.SELF_SECRET}&token=${earthquakeToken}`,
+      { next: { revalidate: 60 } },
     );
     const json = await response.json();
 
     return json?.data ?? null;
-  } catch (error) {
+  } catch {
     // eslint-disable-next-line no-console
-    console.error('[getReportStats] Error:', error);
+    console.error('[getReportStats] request failed');
     return null;
   }
 }

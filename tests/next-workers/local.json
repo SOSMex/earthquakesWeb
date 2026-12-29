@@ -1,0 +1,25 @@
+{
+  "name": "sismos-mx-local-only",
+  "main": "../../worker/index.mjs",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "assets": {
+    "directory": "../../.open-next/assets",
+    "binding": "ASSETS"
+  },
+  "images": {
+    "binding": "IMAGES"
+  },
+  "vars": {
+    "DATA_API_URL": "http://127.0.0.1:46223",
+    "MONITOR_ALERTS_URL": "http://127.0.0.1:46223"
+  }
+}
