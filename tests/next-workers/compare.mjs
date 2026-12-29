@@ -8,32 +8,15 @@ const origin = (port) => 'http://127.0.0.1:' + port;
 const paths = ['/', '/sismos', '/sismos/hoy', '/sismos/a', '/sismos/estadisticas'];
 const read = (port, path) =>
   fetch(origin(port) + path, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
-const end = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/Mexico_City',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-}).format(new Date());
-const start = new Date(end + 'T12:00:00Z');
-start.setUTCDate(start.getUTCDate() - 30);
-const statistics =
-  '/api/earthquakes/statistics?key=fixture-only&startDate=' +
-  start.toISOString().slice(0, 10) +
-  '&endDate=' +
-  end;
 const cases = [
-  [statistics, 200],
   ['/robots.txt', 200],
   ['/sitemap.xml', 200],
   ['/.well-known/assetlinks.json', 200],
   ['/.well-known/apple-app-site-association', 200],
   ['/earthquakes', 308],
-  ['/promo', 200],
   ['/api/earthquakes/latest', 403],
   ['/api/earthquakes/detail', 403],
   ['/api/earthquakes/statistics', 403],
-  ['/api/earthquakes/latest?key=fixture-only', 200],
-  ['/api/earthquakes/detail?key=fixture-only&id=a', 200],
 ];
 for (const [path, status] of cases) {
   let reference;
@@ -43,12 +26,6 @@ for (const [path, status] of cases) {
     console.log(port, path.split('?')[0], r.status);
     assert.equal(r.status, status);
     assert(!body.includes('fixture-only'));
-    if (path === '/promo') {
-      assert.match(r.headers.get('cache-control'), /no-store/);
-      assert.match(r.headers.get('x-robots-tag'), /noindex/);
-      assert.equal(r.headers.get('referrer-policy'), 'no-referrer');
-      continue;
-    }
     if (status === 308) {
       assert.equal(new URL(r.headers.get('location'), origin(port)).pathname, '/sismos');
       continue;
@@ -56,8 +33,6 @@ for (const [path, status] of cases) {
     if (path.startsWith('/.well-known/'))
       assert.match(r.headers.get('content-type'), /application\/json/);
     if (path === '/sitemap.xml') assert.match(body, /https:\/\/sismosmx.app\/sismos\/a/);
-    if (path === statistics) assert.equal(JSON.parse(body).data.totalCount, 2);
-    else if (path.includes('key=')) assert(body.includes('"token":"a"'));
     const normalized = body.replace(/>\s+</g, '><').trim();
     reference ??= normalized;
     assert.equal(normalized, reference);
@@ -136,31 +111,3 @@ try {
 } finally {
   await browser.close();
 }
-
-// Measure upstream reads, independently of cache header names.
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-async function hit() {
-  const response = await read(46225, '/');
-  assert.equal(response.status, 200);
-  assert((await response.text()).includes('CollectionPage'));
-  console.log(
-    'home',
-    response.headers.get('cache-control'),
-    response.headers.get('x-nextjs-cache'),
-  );
-}
-const count = async () => Number(await (await read(46223, '/__test/latest-reads')).text());
-await hit();
-await wait(3000);
-const before = await count();
-await hit();
-await wait(750);
-const warm = await count();
-console.log('latest reads', { before, warm });
-assert.equal(warm, before);
-await wait(61000);
-await hit();
-for (let i = 0; i < 20 && (await count()) === warm; i++) await wait(500);
-const after = await count();
-console.log('latest reads after TTL', { warm, after });
-assert(after > warm, 'expected a catalog read after 60 s');

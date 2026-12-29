@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { currentCatalog } from '@/lib/worker-request';
 import { ImageResponse } from 'next/og';
 import { isPublicEventId } from '@/lib/family-links';
 import { formatDateTimeInMexicoCity } from '@/utils/dateTime.utility';
@@ -70,7 +71,8 @@ export async function GET(
   } | null = null;
 
   try {
-    const res = await fetch(
+    const catalog = currentCatalog();
+    const res = catalog ? await catalog.event(id) : await fetch(
       `${MONITOR_ALERTS_URL}/EarthquakeEvent/${id}`,
       { headers: { 'X-Api-Key': MONITOR_ALERTS_API_KEY }, signal: AbortSignal.timeout(10000) },
     );

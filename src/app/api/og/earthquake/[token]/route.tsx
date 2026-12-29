@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { currentCatalog } from '@/lib/worker-request';
 import { ImageResponse } from 'next/og';
 import {
   formatDateInMexicoCity,
@@ -50,13 +51,17 @@ export async function GET(
   } | null = null;
 
   try {
-    const res = await fetch(`${DATA_API_URL}/api/sismos/info/detail/${token}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        'X-ApiKey': DATA_API_KEY,
-      },
-    });
-    earthquake = await res.json();
+    const catalog = currentCatalog();
+    if (catalog) earthquake = (await catalog.detail(token)).data;
+    else {
+      const res = await fetch(`${DATA_API_URL}/api/sismos/info/detail/${token}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-ApiKey': DATA_API_KEY,
+        },
+      });
+      earthquake = await res.json();
+    }
   } catch {
     // Fall through to fallback
   }

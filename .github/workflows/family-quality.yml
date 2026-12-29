@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'src/**'
+      - 'worker/**'
+      - 'open-next.config.ts'
       - 'tests/**'
       - 'package*.json'
       - 'next.config.js'
@@ -55,3 +57,18 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build and check SSR with loopback fixtures
         run: bash tests/seo/run.sh
+
+  workers-contract:
+    # No deployment credentials or remote resources. Use the runner's bundled Chrome.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify the isolated Worker against loopback and scan for test credentials
+        run: CHROMIUM_PATH="$(command -v google-chrome)" npm run test:cloudflare

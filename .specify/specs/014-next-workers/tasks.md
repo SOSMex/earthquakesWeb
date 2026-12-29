@@ -1,2 +1,4 @@
 - [x] Apply framework-only compatibility changes and local adapter configuration.
 - [x] Compare the application in both runtimes, document unverified integrations and rollback.
+- [x] Separate Workers request reads from the Vercel transport and cache.
+- [x] Verify origin failure, genuine absence, recovery and synthetic marker isolation.
